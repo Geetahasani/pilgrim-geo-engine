@@ -1,41 +1,46 @@
 # Signal sources. Each source is a plugin in src/geo/sources/.
-# Budget per weekly run is kept well inside free quotas (see comments).
+# Reddit is not reachable within platform rules (public .json 403, API closed, and both
+# Tavily and Exa return zero reddit.com results), see BUILD_LOG. So we use public forums via Exa
+# and YouTube comments via the official YouTube Data API.
 
 search:
-  provider: exa               # own index, returns Reddit threads + publishedDate (free credits, no card)
+  provider: exa                # own index; free credits, no card
   api_key_env: EXA_API_KEY
+  include_domains:             # public forums / review sites where Indian shoppers ask in their own words
+    - quora.com
+    - mouthshut.com
+    - indusladies.com
+    - babychakra.com
   max_results_per_query: 20
   exa_type: auto
-  max_text_chars: 600         # thread text excerpt for labelling/clustering; 0 = titles only (cheaper)
-  published_within_days: 730  # prefer recent threads; ranking applies recency decay anyway
+  max_text_chars: 600          # text excerpt for labelling/clustering; 0 = titles only (cheaper)
+  published_within_days: 0     # 0 = no date filter: most forum pages have no publishedDate and would be dropped
   min_seconds_between_calls: 1
-  # Each query is run restricted to reddit.com (includeDomains); non-thread URLs are dropped.
-  subreddits: [IndianSkincareAddicts, HaircareScience, IndianBeautyDeals, IndianHaircare, tressless]
-  queries:
-    - hair fall India
-    - hair fall shampoo recommendation
+  queries:                     # Exa is semantic: plain language, no OR / site: operators
+    - hair fall India which shampoo
     - hair growth serum India
     - rosemary oil hair growth
-    - minoxidil India women
+    - minoxidil for women India
     - redensyl serum
     - onion oil hair fall
-    - dandruff hair fall
+    - dandruff and hair fall
     - postpartum hair fall
     - PCOS hair fall
-    - best shampoo India hair fall
-    - hair thinning crown India
-    - biotin hair fall
+    - best shampoo for hair fall in India
+    - hair thinning at crown
+    - biotin for hair fall
     - hard water hair fall
     - hair fall after fever or covid
-  # Plus one query per subreddit: `r/<sub> <subreddit_query>`
-  subreddit_query: hair fall or thinning hair advice   # Exa is semantic: plain language, no OR operators
-  # 15 + 5 = 20 searches/run
+    - how to stop hair fall naturally
+  # 15 searches/run
 
 youtube:
-  api_key_env: YOUTUBE_API_KEY   # YouTube Data API v3, 10,000 units/day free
+  enabled: true
+  api_key_env: YOUTUBE_API_KEY # YouTube Data API v3, 10,000 units/day free
   region_code: IN
   relevance_language: en
-  search_terms:                  # search.list = 100 units each
+  published_within_days: 365
+  search_terms:                # search.list = 100 units each
     - hair fall solution India
     - best shampoo for hair fall India review
     - rosemary oil hair growth results
@@ -43,16 +48,16 @@ youtube:
     - minoxidil vs redensyl
     - postpartum hair fall India
   videos_per_term: 5
-  comments_per_video: 100        # commentThreads.list = 1 unit/page
-  published_within_days: 365
-  # ~6*100 + 30*1-2 = ~700 units/run
+  comments_per_video: 100      # commentThreads.list = 1 unit/page
+  # ~6*100 + 30*1 = ~630 units/run
 
 reddit_api:
-  enabled: false                 # stub: official API access not available (see BUILD_LOG)
+  enabled: false               # stub only (src/geo/sources/reddit.py); official API access not available
 
 filter:
-  # Cheap heuristic first, then LLM classifies the remainder in batches
-  # into: question | pain_point | recommendation | other. `other` is stored but not clustered.
+  # Cheap keyword filter first, then the LLM labels the rest:
+  # question | pain_point | recommendation | other. `other` is stored but not clustered.
   min_chars: 25
   keywords: [hair fall, hairfall, hair loss, thinning, hair growth, regrow, bald, dandruff,
-             minoxidil, redensyl, rosemary, onion oil, biotin, shampoo, serum, density, receding]
+             minoxidil, redensyl, rosemary, onion oil, biotin, shampoo, serum, density, receding,
+             hair thin, shedding, hair oil]

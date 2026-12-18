@@ -55,3 +55,13 @@ def test_store_is_idempotent_and_fills_estimated_dates(tmp_path):
     row = db.query_one("SELECT date_estimated, published_at, first_seen_run_id, last_seen_run_id FROM signals WHERE url LIKE '%/1/x/'")
     assert row["date_estimated"] == 0 and row["published_at"].startswith("2026-06-01")
     assert (row["first_seen_run_id"], row["last_seen_run_id"]) == (r1, r2)
+
+
+def test_generic_url_normalisation():
+    from geo.sources.urls import base_domain, normalize_url
+
+    assert normalize_url("https://m.mouthshut.com/review/x-shampoo-review-abc/?ref=1#top") == "https://mouthshut.com/review/x-shampoo-review-abc"
+    assert normalize_url("https://www.mouthshut.com/review/x-shampoo-review-abc") == "https://mouthshut.com/review/x-shampoo-review-abc"
+    assert normalize_url("https://www.quora.com/What-is-the-best-shampoo") == "https://quora.com/What-is-the-best-shampoo"
+    assert normalize_url("ftp://x") is None
+    assert base_domain("https://www.quora.com/a") == "quora.com"

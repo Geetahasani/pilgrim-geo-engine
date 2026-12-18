@@ -75,3 +75,29 @@ Decisions, trade-offs, what broke and why, in time order (times IST).
   - Labelling: the utility LLM labels each new signal in batches of 25 as `question | pain_point | recommendation | other`. A heuristic takes over if the LLM fails or has no key. `other` is stored but won't be clustered.
   - Stats per run: API calls, results, non-thread URLs, off-topic dropped, new vs duplicate, dates estimated, LLM vs heuristic labels, Exa cost in dollars.
 - **Repo:** pushed to https://github.com/Geetahasani/pilgrim-geo-engine (public).
+
+## 2026-12-19 02:40: Phase 2, Exa can't reach Reddit either, so forums + YouTube
+
+- **What broke (again):** Exa **also returns zero reddit.com results**. Even "Python programming language" with `includeDomains: ["reddit.com"]` gives 0 results at $0 cost, while the same key returns normal results for non-Reddit queries. Independent search indexes appear to exclude Reddit (Reddit licenses its data to Google / OpenAI and blocks other crawlers). Probing cost about $0.05 of Exa credit.
+- **Reddit is unreachable through every compliant route we tried:** public `.json` (403), the official API (closed to new apps), Tavily (0 results) and Exa (0 results). Google Custom Search is closed to new customers. Brave needs a card. Serper / SerpApi proxy Google results, a grey area. `src/geo/sources/reddit.py` stays as a stub for official API access later.
+- **Decision (yours): Exa over public forums + YouTube comments**, both within platform rules:
+  - **Exa → forums:** `quora.com`, `mouthshut.com`, `indusladies.com`, `babychakra.com`. 15 plain-language queries per run, with no date filter, because most forum pages have no `publishedDate`.
+  - **YouTube Data API v3 → comments**, now **must-have** (moved up from "after MVP"): 6 search terms × 5 videos (India, English, last 365 days) × up to 100 top-level comments. Comment URL: `watch?v=<id>&lc=<comment_id>`. A video with comments turned off (403) is skipped and logged, not counted as a failure.
+  - URL normalisation (`sources/urls.py`): https, host without `www.` / `m.`, no query or fragment, no trailing slash. `m.mouthshut.com` and `www.mouthshut.com` collapse to one row.
+- **First live runs (fresh SQLite):**
+
+  | | Run 1 | Run 2 |
+  |---|---|---|
+  | Exa searches / results | 15 / 300 | 15 / 300 |
+  | Exa cost | $0.255 | $0.255 |
+  | YouTube comments (quota units) | 1,616 (630) | 1,616 (630) |
+  | Off-topic dropped | 1,066 | 1,065 |
+  | **New signals** | **807** | **18** |
+  | **Already known (skipped)** | 0 | **790** |
+  | Labelled by LLM | 807 | 18 |
+
+  After two runs: 825 rows = 825 distinct URLs, so **no duplicates**. Run 2 added only new comments and threads. Label mix: 528 question, 165 recommendation, 80 pain point, 52 other. Sources: 564 YouTube, 192 Quora, 40 IndusLadies, 10 MouthShut.
+- **Quality sample:** real Indian shopper voice, including Hinglish and Hindi ("Sir kya kalonji oil or olive oil kesa hair fall me", "Is minoxidil safe in pregnancy??", "Which shampoo is better for hair loss, Loreal or Tresemme?"). Embeddings are multilingual, and group names will be written in English.
+- **Known issue for Phase 3:** 205 forum posts (mostly Quora) have no date, so they carry the first-seen time and would look artificially recent. Ranking must give `date_estimated` signals a neutral weight rather than full recency.
+- **Cost:** Exa is about $0.26 a run (searches plus 600-character text excerpts). Free credit is roughly $10–20, enough for about 40+ weekly runs. If needed, cut `max_text_chars` to 300 or reduce the queries.
+- Gemini returned occasional **HTTP 503 (high demand)** during labelling, absorbed by the backoff retries (max 2 retries needed).

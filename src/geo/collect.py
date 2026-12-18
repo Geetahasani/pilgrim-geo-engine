@@ -1,4 +1,4 @@
-"""Step 1: collect signals (Reddit threads via search API; YouTube later) and label them.
+"""Step 1: collect signals (forum threads via Exa search API + YouTube comments) and label them.
 
 Idempotent: signals.url is UNIQUE. A URL seen before only gets `last_seen_run_id` updated
 (and a real date if we previously had to estimate one), so re-runs add only new threads.
@@ -14,8 +14,10 @@ from geo import config
 from geo.db import DB, to_json
 from geo.llm import LLMError, utility_llm
 from geo.sources.base import Signal
-from geo.sources.reddit import normalize_reddit_url, subreddit_of
+from geo.sources import youtube
+from geo.sources.reddit import subreddit_of
 from geo.sources.search_api import get_provider, since_from_cfg
+from geo.sources.urls import base_domain, normalize_url
 
 log = logging.getLogger(__name__)
 
@@ -27,46 +29,53 @@ _RECO_WORDS = ("recommend", "review", "worked for me", "holy grail", "my experie
 
 
 # ---- search source ------------------------------------------------------
-def build_queries(cfg: dict) -> list[str]:
-    queries = list(cfg.get("queries", []))
-    sub_q = cfg.get("subreddit_query")
-    if sub_q:
-        queries += [f"r/{sub} {sub_q}" for sub in cfg.get("subreddits", [])]
-    return queries
-
-
-def search_reddit(stats: dict) -> list[Signal]:
+def search_forums(stats: dict) -> list[Signal]:
+    """Public forum threads (Quora, MouthShut, IndusLadies, ...) via the search API."""
     cfg = config.sources()["search"]
     provider = get_provider(cfg)
     if provider is None:
         stats["search_skipped"] = "no provider/key"
         return []
     since = since_from_cfg(cfg)
+    domains = cfg.get("include_domains", [])
     found: dict[str, Signal] = {}
-    non_thread = 0
-    for q in build_queries(cfg):
-        results = provider.search(q, cfg.get("max_results_per_query", 20), ["reddit.com"], since)
+    for q in cfg.get("queries", []):
+        results = provider.search(q, cfg.get("max_results_per_query", 20), domains, since)
         kept = 0
         for s in results:
-            url = normalize_reddit_url(s.url)
-            if not url:
-                non_thread += 1
+            url = normalize_url(s.url)
+            if not url or url in found:
                 continue
-            s.url, s.source, s.community = url, "reddit_search", subreddit_of(url)
-            s.title = re.sub(r"\s*:\s*r/\w+\s*$", "", s.title).strip()  # drop " : r/sub" suffix
-            if url not in found:
-                found[url] = s
-                kept += 1
-        log.info("search %r: %d results, %d new threads this run", q, len(results), kept)
+            domain = base_domain(url)
+            s.url, s.source = url, "forum_search"
+            s.community = subreddit_of(url) if domain == "reddit.com" else domain
+            s.title = re.sub(r"\s*[-|:]\s*(Quora|r/\w+)\s*$", "", s.title).strip()  # drop site suffixes
+            found[url] = s
+            kept += 1
+        log.info("search %r: %d results, %d new this run", q, len(results), kept)
     stats.update(
         search_provider=provider.name,
         search_api_calls=provider.stats.api_calls,
         search_failures=provider.stats.failures,
         search_results=provider.stats.results,
-        search_non_thread_urls=non_thread,
         search_cost_dollars=round(provider.stats.cost_dollars, 4),
     )
     return list(found.values())
+
+
+def youtube_comments(stats: dict) -> list[Signal]:
+    src = youtube.get_source(config.sources().get("youtube", {}))
+    if src is None:
+        stats["youtube_skipped"] = "disabled or no key"
+        return []
+    signals = src.fetch()
+    stats.update(
+        youtube_api_calls=src.stats.api_calls,
+        youtube_failures=src.stats.failures,
+        youtube_comments=len(signals),
+        youtube_quota_units=src.quota_units,
+    )
+    return signals
 
 
 # ---- filter + store -----------------------------------------------------
@@ -144,7 +153,7 @@ def llm_labels(client, batch: list[dict]) -> dict[int, str]:
     }
 
 
-def label_signals(db: DB, batch_size: int = 25) -> dict:
+def label_signals(db: DB, batch_size: int = 40) -> dict:
     rows = db.query("SELECT id, title, text FROM signals WHERE signal_type IS NULL ORDER BY id")
     if not rows:
         return {"labelled_llm": 0, "labelled_heuristic": 0}
@@ -175,8 +184,7 @@ def label_signals(db: DB, batch_size: int = 25) -> dict:
 def run(db: DB, run_id: int) -> dict:
     started = datetime.now(timezone.utc)
     stats: dict = {}
-    signals = search_reddit(stats)
-    # YouTube source is added after the must-have pipeline works (see BUILD_LOG priority).
+    signals = search_forums(stats) + youtube_comments(stats)
 
     filt = config.sources().get("filter", {})
     relevant = [s for s in signals if is_relevant(s, filt)]
