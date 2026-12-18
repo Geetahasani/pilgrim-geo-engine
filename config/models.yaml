@@ -12,11 +12,11 @@ defaults:
   backoff_base_seconds: 2
 
 models:
-  - id: gemini-2.5-flash-grounded      # label used in CSV `model` column
+  - id: gemini-3.5-flash-lite          # label used in CSV `model` column
     provider: gemini
-    model: gemini-2.5-flash
+    model: gemini-3.5-flash-lite       # gemini-2.5-flash is closed to new users (HTTP 404), see BUILD_LOG
     api_key_env: GEMINI_API_KEY
-    grounding: google_search           # captures cited URLs; falls back to ungrounded if quota/tier refuses
+    grounding: google_search           # tried every run; free tier refuses it today (HTTP 429), so answers are ungrounded. See BUILD_LOG
     enabled: true
 
   - id: groq-llama-3.3-70b
@@ -52,11 +52,12 @@ models:
 utility:
   llm:
     provider: gemini
-    model: gemini-2.5-flash
+    model: gemini-3.5-flash-lite
     api_key_env: GEMINI_API_KEY
     fallback: groq-llama-3.3-70b       # used if Gemini quota is exhausted
   embeddings:
     provider: gemini
     model: gemini-embedding-001
+    output_dimensionality: 768         # default is 3072; 768 keeps stored vectors ~4x smaller
     api_key_env: GEMINI_API_KEY
     fallback_local: sentence-transformers/all-MiniLM-L6-v2

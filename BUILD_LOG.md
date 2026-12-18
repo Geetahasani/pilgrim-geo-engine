@@ -27,4 +27,26 @@ Decisions, trade-offs, what broke and why, in time order (times IST).
 - **Embeddings are stored as JSON arrays, not pgvector.** There are a few hundred groups at most, so cosine matching in Python is fast and avoids a Postgres extension.
 - **LLM calls use plain REST via `requests`, not vendor SDKs.** That means fewer dependencies, and Groq, Mistral, OpenAI and Perplexity all share one OpenAI-compatible client. Every call is paced (`min_seconds_between_calls`) and retried with exponential backoff and jitter on 429/5xx, honouring `Retry-After`.
 - **Run tracking:** every pipeline run writes a `runs` row with per-step stats as JSON, so the Runs tab and the logs show counts. If a step fails, the run continues and is marked `partial`.
-- **Grounding check** (`scripts/check_grounding.py`): *pending. GEMINI_API_KEY is not set yet.* The result will be recorded here.
+- **Grounding check** (`scripts/check_grounding.py`): see the next entry.
+
+## 2026-12-19 01:10: Gemini model change and grounding result
+
+- **What broke:** the first grounding check failed with **HTTP 404**: *"models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite."* Gemini 2.5 Flash has been retired for new free-tier keys.
+- **How we chose a replacement:** called `GET /v1beta/models` with the key, then sent one tiny probe to each candidate:
+
+  | Model | Result |
+  |---|---|
+  | `gemini-3.5-flash-lite` | 200, fast |
+  | `gemini-3.1-flash-lite` | 200, about 3 s |
+  | `gemini-3.5-flash` | 200, but about 52 s for "Say OK" (heavy thinking) |
+  | `gemini-3.8-flash` | 200, about 56 s |
+  | `gemini-flash-latest` | 503 (high demand) |
+  | `gemini-embedding-001` / `-2` | 200, 3072 dimensions |
+
+- **Decision:** `gemini-3.5-flash-lite` is the measured model and the utility LLM. The full Flash models work but are too slow at 75+ calls per run. Embeddings use `gemini-embedding-001` with `outputDimensionality: 768`, so stored vectors are about 4x smaller. It's the stable model, and similarity is cosine on normalised vectors.
+- **Grounding result: not available on the free tier.** Every grounded call (`tools: [{google_search: {}}]`) returns **HTTP 429 RESOURCE_EXHAUSTED** ("You exceeded your current quota…"). That happened on both 3.5-flash-lite and 3.1-flash-lite, while ungrounded calls to the same models a few seconds earlier succeeded. So this is a zero grounding quota on the free tier, not ordinary rate limiting. It matches the pricing page, which lists grounding as unavailable on the free tier.
+- **Effect and mitigation:**
+  - Gemini answers are **ungrounded**, so they don't come with citation URLs. The pipeline still tries grounding each run, so it starts working automatically if the quota appears.
+  - After the first refusal, the client switches grounding off for the rest of the run, which avoids five wasted retries on each of the 75 calls. Each answer stores `grounded=false` and the error.
+  - The model label in the CSV is `gemini-3.5-flash-lite`. The "-grounded" suffix was dropped because it would mislead.
+  - The *Cited sources* view needs another input. Options: URLs and domains the answer text names, or Perplexity Sonar (paid, ready in config, one key away). To decide at Phase 4.

@@ -82,7 +82,7 @@ class LLMClient:
         raise NotImplementedError
 
     # HTTP with pacing + backoff -------------------------------------------
-    def _post(self, url: str, payload: dict, headers: dict, timeout: int = 90) -> dict:
+    def _post(self, url: str, payload: dict, headers: dict, timeout: int = 120) -> dict:
         for attempt in range(self.max_retries + 1):
             wait = self.min_interval - (time.monotonic() - self._last_call)
             if wait > 0:

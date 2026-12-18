@@ -43,3 +43,7 @@ def test_gemini_falls_back_to_ungrounded(monkeypatch):
     resp = client.generate("q", grounding=True)
     assert calls == [True, False]
     assert resp.grounded is False and "grounding_error" in resp.raw
+    # later calls skip grounding instead of retrying it every time
+    resp2 = client.generate("q2", grounding=True)
+    assert calls == [True, False, False]
+    assert resp2.grounded is False and "grounding_error" in resp2.raw
