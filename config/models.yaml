@@ -1,0 +1,62 @@
+# Model registry for share-of-voice measurement.
+# Adding a model = add one entry + set its api_key_env in .env / GitHub secrets.
+# Models whose key is missing are skipped with a log line (no crash).
+# `enabled: false` keeps an entry documented without calling it.
+
+defaults:
+  repeats: 3               # each buyer question is asked 3x per model
+  temperature: 0.7         # realistic assistant sampling; stability measured via repeats
+  max_output_tokens: 1200
+  min_seconds_between_calls: 4    # polite pacing (Gemini free tier ~10-15 RPM)
+  max_retries: 5                  # exponential backoff on 429 / 5xx
+  backoff_base_seconds: 2
+
+models:
+  - id: gemini-2.5-flash-grounded      # label used in CSV `model` column
+    provider: gemini
+    model: gemini-2.5-flash
+    api_key_env: GEMINI_API_KEY
+    grounding: google_search           # captures cited URLs; falls back to ungrounded if quota/tier refuses
+    enabled: true
+
+  - id: groq-llama-3.3-70b
+    provider: groq                     # OpenAI-compatible endpoint
+    model: llama-3.3-70b-versatile
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    enabled: true
+
+  - id: mistral-small
+    provider: mistral                  # OpenAI-compatible endpoint
+    model: mistral-small-latest
+    base_url: https://api.mistral.ai/v1
+    api_key_env: MISTRAL_API_KEY
+    enabled: true
+
+  # --- Paid / not on free tier: ready to switch on with a key ---
+  - id: chatgpt-gpt-4o-mini
+    provider: openai
+    model: gpt-4o-mini
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+    enabled: false
+
+  - id: perplexity-sonar
+    provider: openai_compatible        # Perplexity returns `citations` alongside the answer
+    model: sonar
+    base_url: https://api.perplexity.ai
+    api_key_env: PERPLEXITY_API_KEY
+    enabled: false
+
+# Utility models (not measured; used for filtering, naming clusters, drafting content, brand verification)
+utility:
+  llm:
+    provider: gemini
+    model: gemini-2.5-flash
+    api_key_env: GEMINI_API_KEY
+    fallback: groq-llama-3.3-70b       # used if Gemini quota is exhausted
+  embeddings:
+    provider: gemini
+    model: gemini-embedding-001
+    api_key_env: GEMINI_API_KEY
+    fallback_local: sentence-transformers/all-MiniLM-L6-v2

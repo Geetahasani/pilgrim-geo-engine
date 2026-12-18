@@ -1,0 +1,45 @@
+from geo.llm import build_client
+from geo.llm.gemini import GeminiClient
+from geo.llm.base import LLMError
+
+
+def test_missing_key_is_skipped(monkeypatch):
+    monkeypatch.delenv("NOPE_KEY", raising=False)
+    assert build_client({"id": "x", "provider": "groq", "model": "m", "api_key_env": "NOPE_KEY"}) is None
+
+
+def test_unknown_provider_is_skipped():
+    assert build_client({"id": "x", "provider": "nope", "model": "m"}) is None
+
+
+def test_gemini_parses_grounding_citations():
+    client = GeminiClient({"id": "g", "model": "gemini-x"}, "k")
+    data = {
+        "candidates": [{
+            "content": {"parts": [{"text": "Try "}, {"text": "Pilgrim."}]},
+            "groundingMetadata": {
+                "webSearchQueries": ["best shampoo hair fall india"],
+                "groundingChunks": [{"web": {"uri": "https://vertexaisearch.cloud.google.com/r/abc", "title": "mamaearth.in"}}],
+            },
+        }]
+    }
+    resp = client._parse(data, grounded=True)
+    assert resp.text == "Try Pilgrim."
+    assert resp.grounded is True
+    assert resp.citations[0]["domain"] == "mamaearth.in"
+
+
+def test_gemini_falls_back_to_ungrounded(monkeypatch):
+    client = GeminiClient({"id": "g", "model": "gemini-x"}, "k", {"min_seconds_between_calls": 0})
+    calls = []
+
+    def fake_post(url, payload, headers, timeout=90):
+        calls.append("tools" in payload)
+        if "tools" in payload:
+            raise LLMError("quota", 429, "RESOURCE_EXHAUSTED")
+        return {"candidates": [{"content": {"parts": [{"text": "ok"}]}}]}
+
+    monkeypatch.setattr(client, "_post", fake_post)
+    resp = client.generate("q", grounding=True)
+    assert calls == [True, False]
+    assert resp.grounded is False and "grounding_error" in resp.raw

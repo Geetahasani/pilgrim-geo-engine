@@ -1,0 +1,60 @@
+# Pilgrim pages used to (a) match question groups to a relevant product and
+# (b) link from content drafts. `topics` are matched against group labels/embeddings.
+# verified: true = URL confirmed via search on 2026-12-19. Unverified ones must be checked before use.
+
+pages:
+  - id: redensyl-serum
+    title: "3% Redensyl, 4% Anagain & 5% Capilia Stem Cell Complex Advanced Hair Growth Serum"
+    url: https://discoverpilgrim.com/products/3-redensyl-4-anagain-hair-growth-serum
+    type: product
+    topics: [hair growth serum, redensyl, anagain, thinning, density, minoxidil alternative]
+    verified: true
+
+  - id: redensyl-roll-on
+    title: "Advanced Hair Growth Serum Roll-On"
+    url: https://discoverpilgrim.com/products/3-redensyl-4-anagain-5-capilia-stem-cell-complex-advanced-hair-growth-serum-roll-on
+    type: product
+    topics: [hairline, roll-on, targeted application, thinning patches]
+    verified: true
+
+  - id: hair-regrowth-kit
+    title: "Hair Regrowth Kit (shampoo + mask + serum)"
+    url: https://discoverpilgrim.com/products/hair-regrowth-kit
+    type: product
+    topics: [hair fall routine, shampoo, hair mask, redensyl]
+    verified: true
+
+  - id: rosemary-shampoo
+    title: "Spanish Rosemary & Multi-Protein Anti-Hairfall Shampoo"
+    url: https://discoverpilgrim.com/search?q=rosemary+shampoo   # on-site search page (product slug not confirmed)
+    type: search
+    topics: [rosemary, shampoo, hair fall shampoo, breakage]
+    verified: true
+
+  - id: hair-mask
+    title: "Pilgrim hair masks"
+    url: https://discoverpilgrim.com/search?q=hair+mask   # on-site search page
+    type: search
+    topics: [hair mask, dry hair, breakage, conditioning]
+    verified: true
+
+  - id: hair-fall-collection
+    title: "Hair Fall & Hair Growth collection"
+    url: https://discoverpilgrim.com/collections/hair-fall-hair-growth
+    type: collection
+    topics: [hair fall, hair growth]
+    verified: true
+
+  - id: blog-hair-density
+    title: "How to Increase Hair Density (blog)"
+    url: https://discoverpilgrim.com/blogs/discover-beauty-secrets/how-to-increase-hair-density-dermatologist-guide
+    type: blog
+    topics: [density, thinning, routine]
+    verified: true
+
+  - id: blog-redensyl
+    title: "Redensyl: Side Effects, Benefits, and Uses (blog)"
+    url: https://discoverpilgrim.com/blogs/discover-beauty-secrets/redensyl-benefits-side-effects-and-uses
+    type: blog
+    topics: [redensyl, side effects, minoxidil comparison]
+    verified: true

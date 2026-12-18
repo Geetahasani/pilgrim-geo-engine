@@ -1,0 +1,36 @@
+# Fixed buyer questions for share of voice. IDs must never change
+# (time series are keyed on them). Add new questions with new IDs; retire with `active: false`.
+# Prompt wrapper (no brand mentioned anywhere, no nudge towards naming products,
+# because real shoppers don't add one and it would inflate brand mentions; see BUILD_LOG).
+prompt_template: "I'm a shopper in India. {question}"
+
+questions:
+  # Product recommendation (high commercial intent)
+  - {id: q01, intent: recommend, text: "What is the best shampoo for hair fall in India?"}
+  - {id: q02, intent: recommend, text: "What is the best hair growth serum available in India?"}
+  - {id: q03, intent: recommend, text: "Which hair oil actually helps with hair fall?"}
+  - {id: q04, intent: recommend, text: "What is the best anti-dandruff shampoo that also helps with hair fall?"}
+  - {id: q05, intent: recommend, text: "Which hair fall control products work for women in India?"}
+  - {id: q06, intent: recommend, text: "What is the best hair care routine for hair fall for men in India?"}
+  - {id: q07, intent: recommend, text: "Best affordable hair serum for thinning hair under 1000 rupees?"}
+  - {id: q08, intent: recommend, text: "Which onion hair oil is best for hair growth?"}
+  - {id: q09, intent: recommend, text: "Best rosemary oil or rosemary hair product to buy in India?"}
+  - {id: q10, intent: recommend, text: "What shampoo should I use for hair fall caused by hard water?"}
+  # Ingredient / efficacy questions
+  - {id: q11, intent: ingredient, text: "Is rosemary oil actually good for hair growth?"}
+  - {id: q12, intent: ingredient, text: "Redensyl vs minoxidil: which is better for hair fall?"}
+  - {id: q13, intent: ingredient, text: "Does Redensyl really work for hair growth?"}
+  - {id: q14, intent: ingredient, text: "Does onion oil help with hair growth or is it a myth?"}
+  - {id: q15, intent: ingredient, text: "Are biotin supplements or biotin shampoos useful for hair fall?"}
+  - {id: q16, intent: ingredient, text: "Do caffeine shampoos reduce hair fall?"}
+  - {id: q17, intent: ingredient, text: "Is rice water good for hair growth?"}
+  - {id: q18, intent: ingredient, text: "What is Anagain and does it help hair growth?"}
+  # Situation-specific
+  - {id: q19, intent: situation, text: "What can I use for postpartum hair fall?"}
+  - {id: q20, intent: situation, text: "What products help with hair thinning due to PCOS?"}
+  - {id: q21, intent: situation, text: "How do I reduce hair fall caused by dandruff?"}
+  - {id: q22, intent: situation, text: "What should I use for hair fall after stopping minoxidil?"}
+  # Comparison / brand-curious (still brand-neutral)
+  - {id: q23, intent: compare, text: "Which Indian hair care brands are good for hair fall?"}
+  - {id: q24, intent: compare, text: "Are Korean or Indian hair care products better for hair fall?"}
+  - {id: q25, intent: compare, text: "Which hair growth serum gives visible results in 3 months?"}

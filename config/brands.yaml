@@ -1,0 +1,39 @@
+# Brand detection: case-insensitive, word-boundary regex on each alias.
+# `ambiguous_aliases` match only when context words are nearby (±60 chars),
+# otherwise the hit is sent to the LLM verification pass.
+
+brands:
+  - name: Pilgrim
+    is_client: true
+    domains: [discoverpilgrim.com]
+    aliases: ["Pilgrim", "Discover Pilgrim", "discoverpilgrim"]
+    ambiguous_aliases: []          # "pilgrim" as a common noun is rare in hair-care answers; LLM verifies if no product context
+    context_words: [serum, shampoo, redensyl, hair, oil, brand, product]
+
+  - name: Minimalist
+    domains: [beminimalist.co]
+    aliases: ["Be Minimalist", "beminimalist", "Minimalist's"]
+    ambiguous_aliases: ["Minimalist"]   # "a minimalist routine" is a false positive
+    context_words: [serum, shampoo, brand, redensyl, "hair growth actives", "%", product, "18%"]
+
+  - name: Mamaearth
+    domains: [mamaearth.in]
+    aliases: ["Mamaearth", "Mama Earth", "Mama-Earth", "MamaEarth"]
+    ambiguous_aliases: []
+
+  - name: The Derma Co
+    domains: [thedermaco.com]
+    aliases: ["The Derma Co", "The Derma Co.", "Derma Co", "DermaCo", "TheDermaCo", "The Dermaco"]
+    ambiguous_aliases: []
+
+  - name: Plum
+    domains: [plumgoodness.com]
+    aliases: ["Plum Goodness", "plumgoodness"]
+    ambiguous_aliases: ["Plum"]         # fruit / colour ("plum extract", "plum oil" can be ingredient talk)
+    context_words: [brand, shampoo, serum, conditioner, "by Plum", "Plum's", product, range]
+
+  - name: WOW Skin Science
+    domains: [buywow.in]
+    aliases: ["WOW Skin Science", "WOW Skin", "Wow Skin Science", "WOW Science", "buywow"]
+    ambiguous_aliases: ["WOW"]          # "wow" as an interjection; only counted next to product words
+    context_words: [shampoo, onion, oil, brand, "apple cider", product]
