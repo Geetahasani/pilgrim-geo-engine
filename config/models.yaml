@@ -16,7 +16,7 @@ models:
     provider: gemini
     model: gemini-3.5-flash-lite       # gemini-2.5-flash is closed to new users (HTTP 404), see BUILD_LOG
     api_key_env: GEMINI_API_KEY
-    grounding: google_search           # tried every run; free tier refuses it today (HTTP 429), so answers are ungrounded. See BUILD_LOG
+    grounding: false                   # Google Search grounding: free tier has zero quota (HTTP 429), so off. Set true on a paid key.
     enabled: true
 
   - id: groq-llama-3.3-70b

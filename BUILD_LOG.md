@@ -50,3 +50,9 @@ Decisions, trade-offs, what broke and why, in time order (times IST).
   - After the first refusal, the client switches grounding off for the rest of the run, which avoids five wasted retries on each of the 75 calls. Each answer stores `grounded=false` and the error.
   - The model label in the CSV is `gemini-3.5-flash-lite`. The "-grounded" suffix was dropped because it would mislead.
   - The *Cited sources* view needs another input. Options: URLs and domains the answer text names, or Perplexity Sonar (paid, ready in config, one key away). To decide at Phase 4.
+
+## 2026-12-19 01:30: Grounding off by default, Groq Compound checked
+
+- **Gemini is measured ungrounded.** Your own run of the grounding check confirmed the 429 on the very first grounded call, so the free tier gives zero grounding quota. In `config/models.yaml`, `grounding` is now a per-model flag, **`false` by default**, so runs don't waste time on refused calls and retries. Set it to `true` on a key with paid grounding. `scripts/check_grounding.py` still forces one grounded call so this can be rechecked at any time. The automatic switch-off stays as a safety net.
+- **Groq Compound / Compound Mini (web search with sources): not possible.** Groq's docs list `groq/compound` and `groq/compound-mini` as **decommissioned on Sep 21, 2026**, with no replacement named. Requests to them are no longer supported. Skipped, as agreed, after a 10-minute check. A possible later alternative is Groq's built-in `browser_search` tool on GPT-OSS models; not investigated, as it's out of scope for the must-have version.
+- **Cited sources tab is now a nice-to-have.** With no free model that returns sources, the must-have version measures mentions only. If time allows: extract URLs and domains named in the answer text, labelled clearly as "named in answer" rather than "cited". Perplexity Sonar (paid) stays in config, disabled.

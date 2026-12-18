@@ -18,7 +18,8 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(messag
 
 
 def main() -> int:
-    spec = next(m for m in config.models()["models"] if m.get("grounding"))
+    # Uses the Gemini entry regardless of its `grounding` flag: this script exists to test it.
+    spec = next(m for m in config.models()["models"] if m.get("provider") == "gemini")
     client = build_client(spec, {**config.models().get("defaults", {}), "max_retries": 2})
     if client is None:
         print(f"No key: set {spec['api_key_env']} in .env (free at https://aistudio.google.com/app/apikey)")
