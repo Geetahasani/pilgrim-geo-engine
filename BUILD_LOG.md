@@ -56,3 +56,21 @@ Decisions, trade-offs, what broke and why, in time order (times IST).
 - **Gemini is measured ungrounded.** Your own run of the grounding check confirmed the 429 on the very first grounded call, so the free tier gives zero grounding quota. In `config/models.yaml`, `grounding` is now a per-model flag, **`false` by default**, so runs don't waste time on refused calls and retries. Set it to `true` on a key with paid grounding. `scripts/check_grounding.py` still forces one grounded call so this can be rechecked at any time. The automatic switch-off stays as a safety net.
 - **Groq Compound / Compound Mini (web search with sources): not possible.** Groq's docs list `groq/compound` and `groq/compound-mini` as **decommissioned on Sep 21, 2026**, with no replacement named. Requests to them are no longer supported. Skipped, as agreed, after a 10-minute check. A possible later alternative is Groq's built-in `browser_search` tool on GPT-OSS models; not investigated, as it's out of scope for the must-have version.
 - **Cited sources tab is now a nice-to-have.** With no free model that returns sources, the must-have version measures mentions only. If time allows: extract URLs and domains named in the answer text, labelled clearly as "named in answer" rather than "cited". Perplexity Sonar (paid) stays in config, disabled.
+
+## 2026-12-19 02:00: Phase 2, Tavily can't find Reddit, so Exa
+
+- **What broke:** Tavily returns **zero reddit.com results**. We tried `include_domains=["reddit.com"]` (with and without `time_range`), `www.reddit.com`, a `site:reddit.com` operator in the query, and a subreddit name in the query: all empty. An open query ("reddit hair fall shampoo recommendation India") returned only blogs, Quora and Instagram. Tavily doesn't appear to index Reddit. About 5 free credits were spent finding this out.
+- **Options considered:**
+  - Google Custom Search JSON API: **closed to new customers** and shutting down on 2027-01-01.
+  - Brave: needs a card.
+  - Serper / SerpApi: they proxy Google results, a grey area against the "official / allowed access only" rule.
+  - **Exa:** its own web index (like Brave), with free credits and reportedly no card.
+- **Decision (yours):** **Exa** is the default Reddit discovery provider. Tavily stays as an alternative in `config/sources.yaml` (for other forums if useful). We never touch reddit.com ourselves: we store only what Exa's API returns (URL, title, a text excerpt of up to 600 characters, published date).
+- **Collector design (`geo.collect`):**
+  - 20 queries: 15 topic queries plus one per subreddit. Exa is semantic, so queries are plain language, with no `OR` / `site:` operators.
+  - Results are restricted to `reddit.com`. Only real thread URLs are kept, normalised to `https://www.reddit.com/r/<sub>/comments/<id>/<slug>/`. The old./m./no-www variants, query strings and comment permalinks all collapse to one URL, so the same thread is never counted twice.
+  - A keyword relevance filter runs, then `INSERT … ON CONFLICT (url) DO NOTHING`. A known URL only gets `last_seen_run_id` updated, plus a real date if we'd estimated it before. Covered by tests.
+  - Missing date: `published_at` is the first-seen time and `date_estimated = TRUE`.
+  - Labelling: the utility LLM labels each new signal in batches of 25 as `question | pain_point | recommendation | other`. A heuristic takes over if the LLM fails or has no key. `other` is stored but won't be clustered.
+  - Stats per run: API calls, results, non-thread URLs, off-topic dropped, new vs duplicate, dates estimated, LLM vs heuristic labels, Exa cost in dollars.
+- **Repo:** pushed to https://github.com/Geetahasani/pilgrim-geo-engine (public).

@@ -2,12 +2,16 @@
 # Budget per weekly run is kept well inside free quotas (see comments).
 
 search:
-  provider: tavily            # swappable: tavily | serper | brave (brave now needs a card -> not default)
-  api_key_env: TAVILY_API_KEY # Tavily free: 1,000 credits/month, no card
+  provider: exa               # swappable: exa | tavily
+                              # exa: own index, returns Reddit threads + publishedDate (free credits, no card)
+                              # tavily: returns NO reddit.com results (tested 2026-12-19), so not default
+  api_key_env: EXA_API_KEY
   max_results_per_query: 20
-  search_depth: basic         # 1 credit/query
-  time_range: year            # prefer recent threads
-  # Each query is run as `site:reddit.com <query>` (and include_domains=reddit.com where supported).
+  exa_type: auto
+  max_text_chars: 600         # thread text excerpt for labelling/clustering; 0 = titles only (cheaper)
+  published_within_days: 730  # prefer recent threads; ranking applies recency decay anyway
+  min_seconds_between_calls: 1
+  # Each query is run restricted to reddit.com (includeDomains); non-thread URLs are dropped.
   subreddits: [IndianSkincareAddicts, HaircareScience, IndianBeautyDeals, IndianHaircare, tressless]
   queries:
     - hair fall India
@@ -24,10 +28,10 @@ search:
     - hair thinning crown India
     - biotin hair fall
     - hard water hair fall
-    - hair fall after covid OR fever
-  # Queries are also combined with subreddits: `site:reddit.com/r/<sub> hair fall` (one per subreddit)
-  subreddit_query: hair fall OR hair growth OR thinning
-  # ~15 + 5 = 20 credits/run -> ~80/month
+    - hair fall after fever or covid
+  # Plus one query per subreddit: `r/<sub> <subreddit_query>`
+  subreddit_query: hair fall or thinning hair advice   # Exa is semantic: plain language, no OR operators
+  # 15 + 5 = 20 searches/run
 
 youtube:
   api_key_env: YOUTUBE_API_KEY   # YouTube Data API v3, 10,000 units/day free
