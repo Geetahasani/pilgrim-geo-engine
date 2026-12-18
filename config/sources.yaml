@@ -2,9 +2,7 @@
 # Budget per weekly run is kept well inside free quotas (see comments).
 
 search:
-  provider: exa               # swappable: exa | tavily
-                              # exa: own index, returns Reddit threads + publishedDate (free credits, no card)
-                              # tavily: returns NO reddit.com results (tested 2026-12-19), so not default
+  provider: exa               # own index, returns Reddit threads + publishedDate (free credits, no card)
   api_key_env: EXA_API_KEY
   max_results_per_query: 20
   exa_type: auto

@@ -11,7 +11,7 @@ Decisions, trade-offs, what broke and why, in time order (times IST).
 
 ## 2026-12-19 00:20: Phase 0, plan and config
 
-- **Search provider: Tavily, not Brave.** Brave's Search API now requires a credit card even for its free monthly credits, and reports say the zero-cost plan was dropped for new users in Feb 2026. That breaks the ₹0 / no-card rule. Tavily's free tier is 1,000 credits a month with no card, and one run uses about 20 credits. The provider can be swapped in `config/sources.yaml` (tavily | serper | brave).
+- **Search provider: Tavily, not Brave.** Brave's Search API now requires a credit card even for its free monthly credits, and reports say the zero-cost plan was dropped for new users in Feb 2026. That breaks the ₹0 / no-card rule. Tavily's free tier is 1,000 credits a month with no card, and one run uses about 20 credits. *(Superseded at 02:00: Tavily returns no Reddit results, so Exa is used instead.)*
 - **Models (all free):** Gemini 2.5 Flash with Google Search grounding (primary, captures cited sources), Groq Llama 3.3 70B, and later Mistral Small. ChatGPT (`gpt-4o-mini`) and Perplexity `sonar` are already in `config/models.yaml` with `enabled: false`. To turn one on, add its key and set `enabled: true`. Models without a key are skipped with a log line.
 - **Gemini grounding on the free tier is unclear.** Forum posts say Gemini 2.5 Flash includes about 1,500 grounded requests a day, while the 2026 pricing page lists grounding as unavailable on the free tier. **Mitigation:** try a grounded call first, fall back to ungrounded on 400/403/429, and store `grounded=false` so the dashboard can show it.
 - **Prompt template (decided at the Phase 0 review):** only `I'm a shopper in India. {question}`. A first draft added "Please give me a practical answer, including specific products or brands…". **Removed**, because real shoppers don't add that nudge and it would inflate brand mentions for every brand. The aim is to measure what an assistant says on its own.
@@ -55,17 +55,18 @@ Decisions, trade-offs, what broke and why, in time order (times IST).
 
 - **Gemini is measured ungrounded.** Your own run of the grounding check confirmed the 429 on the very first grounded call, so the free tier gives zero grounding quota. In `config/models.yaml`, `grounding` is now a per-model flag, **`false` by default**, so runs don't waste time on refused calls and retries. Set it to `true` on a key with paid grounding. `scripts/check_grounding.py` still forces one grounded call so this can be rechecked at any time. The automatic switch-off stays as a safety net.
 - **Groq Compound / Compound Mini (web search with sources): not possible.** Groq's docs list `groq/compound` and `groq/compound-mini` as **decommissioned on Sep 21, 2026**, with no replacement named. Requests to them are no longer supported. Skipped, as agreed, after a 10-minute check. A possible later alternative is Groq's built-in `browser_search` tool on GPT-OSS models; not investigated, as it's out of scope for the must-have version.
-- **Cited sources tab is now a nice-to-have.** With no free model that returns sources, the must-have version measures mentions only. If time allows: extract URLs and domains named in the answer text, labelled clearly as "named in answer" rather than "cited". Perplexity Sonar (paid) stays in config, disabled.
+- **Cited sources tab: must-have.** *(Correction 02:20: this was briefly marked nice-to-have, but the brief's outcome explicitly includes "which sources the AI models cite", so it stays in scope.)* Plan for Phase 4: spend at most 10 minutes testing Groq's built-in `browser_search` tool on GPT-OSS (`openai/gpt-oss-120b` / `gpt-oss-20b`). If it returns source URLs on the free tier, add it as a measured model with real citations. Otherwise, extract domains and URLs named in the answer text, labelled **"named in answer"**, not "cited". Perplexity Sonar (paid) stays in config, disabled.
 
 ## 2026-12-19 02:00: Phase 2, Tavily can't find Reddit, so Exa
 
 - **What broke:** Tavily returns **zero reddit.com results**. We tried `include_domains=["reddit.com"]` (with and without `time_range`), `www.reddit.com`, a `site:reddit.com` operator in the query, and a subreddit name in the query: all empty. An open query ("reddit hair fall shampoo recommendation India") returned only blogs, Quora and Instagram. Tavily doesn't appear to index Reddit. About 5 free credits were spent finding this out.
+- Removed from code to keep it simple; only Exa is used.
 - **Options considered:**
   - Google Custom Search JSON API: **closed to new customers** and shutting down on 2027-01-01.
   - Brave: needs a card.
   - Serper / SerpApi: they proxy Google results, a grey area against the "official / allowed access only" rule.
   - **Exa:** its own web index (like Brave), with free credits and reportedly no card.
-- **Decision (yours):** **Exa** is the default Reddit discovery provider. Tavily stays as an alternative in `config/sources.yaml` (for other forums if useful). We never touch reddit.com ourselves: we store only what Exa's API returns (URL, title, a text excerpt of up to 600 characters, published date).
+- **Decision (yours):** **Exa** is the Reddit discovery provider. The `SearchProvider` base class stays, so another provider can be added later. We never touch reddit.com ourselves: we store only what Exa's API returns (URL, title, a text excerpt of up to 600 characters, published date).
 - **Collector design (`geo.collect`):**
   - 20 queries: 15 topic queries plus one per subreddit. Exa is semantic, so queries are plain language, with no `OR` / `site:` operators.
   - Results are restricted to `reddit.com`. Only real thread URLs are kept, normalised to `https://www.reddit.com/r/<sub>/comments/<id>/<slug>/`. The old./m./no-www variants, query strings and comment permalinks all collapse to one URL, so the same thread is never counted twice.

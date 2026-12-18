@@ -1,8 +1,7 @@
-"""Search API providers (swappable via config/sources.yaml `search.provider`).
+"""Search API providers (chosen via config/sources.yaml `search.provider`).
 
-- exa:    own web index, returns Reddit threads with publishedDate. Default.
-- tavily: returns no reddit.com results (tested 2026-12-19); kept for other forums.
-Each provider: `search(query, max_results, include_domains, since) -> list[Signal]`.
+- exa: own web index, returns Reddit threads with publishedDate. The only provider today.
+To add one: subclass SearchProvider, implement `search(...) -> list[Signal]`, register it in PROVIDERS.
 """
 from __future__ import annotations
 
@@ -103,36 +102,7 @@ class ExaProvider(SearchProvider):
         return out
 
 
-class TavilyProvider(SearchProvider):
-    name = "tavily"
-
-    def search(self, query, max_results, include_domains, since):
-        payload = {
-            "query": query,
-            "max_results": min(max_results, 20),
-            "search_depth": self.cfg.get("search_depth", "basic"),
-            "include_domains": include_domains or None,
-        }
-        payload = {k: v for k, v in payload.items() if v is not None}
-        data = self._post("https://api.tavily.com/search", payload, {"Authorization": f"Bearer {self.api_key}"})
-        if not data:
-            return []
-        out = [
-            Signal(
-                source="web_search",
-                url=r.get("url", ""),
-                title=r.get("title") or "",
-                text=r.get("content") or "",
-                published_at=parse_date(r.get("published_date")),
-                raw={"provider": "tavily", "query": query, "score": r.get("score")},
-            )
-            for r in data.get("results", [])
-        ]
-        self.stats.results += len(out)
-        return out
-
-
-PROVIDERS = {"exa": (ExaProvider, "EXA_API_KEY"), "tavily": (TavilyProvider, "TAVILY_API_KEY")}
+PROVIDERS = {"exa": (ExaProvider, "EXA_API_KEY")}
 
 
 def get_provider(cfg: dict) -> SearchProvider | None:
