@@ -18,6 +18,7 @@ forbidden:
   - {pattern: '\bno\s+side[\s-]effects\b', why: "safety absolute"}
   - {pattern: '\bheal(s|ed|ing)?\b', why: "healing claim"}
   - {pattern: '\bfda[\s-]approved\b', why: "regulatory claim"}
+  - {pattern: '\b(safe|suitable|gentle enough)\s+(for|to\s+use\s+on)\s+(kids|children|child|babies|toddlers|teens|teenagers)\b', why: "age-safety claim not in product facts"}
 
 required:
   - {pattern: '\bdermatologist\b', why: "must recommend consulting a dermatologist"}

@@ -40,3 +40,10 @@ def test_urls_and_official_product_names_are_ignored():
     text = ("Pilgrim's [Hair Regrowth Kit](https://discoverpilgrim.com/products/hair-regrowth-kit) bundles a shampoo, "
             "mask and serum. See https://example.com/cure-guide. Ask a dermatologist.")
     assert check_claims(text).passed
+
+
+def test_age_safety_claims_are_flagged_but_age_guidance_line_passes():
+    assert not check_claims("This shampoo is safe for kids. Ask a dermatologist.").passed
+    assert not check_claims("Gentle enough for children. Ask a dermatologist.").passed
+    ok = "Check the label for age guidance; for children, ask a paediatrician or dermatologist."
+    assert check_claims(ok).passed

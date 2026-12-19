@@ -183,7 +183,11 @@ RULES (strict):
 - Write in clear natural English for Indian shoppers. Use ₹ only if a price is given (none are, so avoid prices).
 - End with a "## What shoppers are asking" section: 3-4 of the posts above as markdown blockquotes (translate
   Hinglish to English in brackets if needed), each followed by its source link. Pick posts that ask or describe
-  the problem; never quote a post that promotes another brand.
+  the problem; never quote a post that promotes another brand. Quotes must be on this article's topic: skip posts
+  about a different concern (e.g. whether a product suits a child) unless the article addresses it.
+- Shoppers often ask whether products suit children or teens. Where relevant (e.g. everyday shampoos), you may add
+  one short FAQ line: "Check the label for age guidance; for children, ask a paediatrician or dermatologist."
+  Never say a product is safe or suitable for children or teens unless the product facts above say so.
 - For a comparison of hair growth serums, compare ingredient approaches (e.g. Redensyl, Anagain, peptides,
   rosemary, caffeine) rather than competitor brands; if minoxidil comes up, say it is a medicine a dermatologist
   can advise on, without doses.

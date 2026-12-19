@@ -219,3 +219,10 @@ Decisions, trade-offs, what broke and why, in time order (times IST).
   | qg-0009 | Hair fall from hard or borewell water (22) | blog section | both shampoos | 0% |
 
   Each draft answers first, uses hedged wording, links verified product pages, recommends a dermatologist, and ends with 4 real shopper questions with links (Hinglish translated). Medical groups (minoxidil, finasteride, pregnancy, PCOS…) were never candidates.
+
+## 2026-12-20 00:10: Age-suitability questions (your feedback)
+
+- **Data:** posts asking whether a product suits a child or teen are **kept** in the signals and groups. Nothing filters them out. Examples: "Mam botique shampoo 12 year old girl use kar sakte hai kya" (can a 12-year-old use it?), "Meri beti ki age 7 year ki hai… hair fall bahut ho raha hai" (my 7-year-old daughter's hair fall), "I am 14 year old and my hairfall for 2 years", "I'm a teenager of age 15-16…".
+- **Drafts:** quotes must be on the article's topic, so an age question doesn't land in, say, the "best anti-hair fall shampoo" comparison unless the article addresses it. Where relevant, a draft may add one line: *"Check the label for age guidance; for children, ask a paediatrician or dermatologist."* The claims check now also blocks "safe / suitable / gentle enough for kids / children / teens", because no product fact states age suitability.
+- **Insight for the brand team** (`config/insights.yaml`, to be shown on the dashboard): shoppers ask whether products suit kids and teens, so **Pilgrim could state age guidance clearly on product pages and FAQs.**
+- The current three drafts contain no age quotes and still pass, so they weren't regenerated. The new rules apply from the next run.
