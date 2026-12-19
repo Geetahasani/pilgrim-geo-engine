@@ -101,3 +101,29 @@ Decisions, trade-offs, what broke and why, in time order (times IST).
 - **Known issue for Phase 3:** 205 forum posts (mostly Quora) have no date, so they carry the first-seen time and would look artificially recent. Ranking must give `date_estimated` signals a neutral weight rather than full recency.
 - **Cost:** Exa is about $0.26 a run (searches plus 600-character text excerpts). Free credit is roughly $10–20, enough for about 40+ weekly runs. If needed, cut `max_text_chars` to 300 or reduce the queries.
 - Gemini returned occasional **HTTP 503 (high demand)** during labelling, absorbed by the backoff retries (max 2 retries needed).
+
+## 2026-12-19 21:30: Phase 3, grouping questions into topics
+
+- **Approach** (`geo.cluster`), incremental, so a weekly run only handles new posts:
+  1. Embed each new signal once (Gemini `gemini-embedding-001`, 768 dims), cached in `signals.embedding`.
+  2. Pre-cluster the new posts into small micro-clusters (agglomerative, cosine, about 5 posts each, at most 140).
+  3. **Propose groups:** one call to the stronger `gemini-3.5-flash` turns the micro-clusters into specific, English-named questions with a `medical` flag. It sees the existing groups, so it doesn't duplicate them.
+  4. **Assign:** `gemini-3.5-flash-lite` puts each post into exactly one group, or none, in batches of 40. This splits micro-clusters that mixed topics.
+  5. **Fill gaps (round 2):** posts that fit nothing get one more proposal pass and are assigned only to those new groups.
+  6. **Check coherence:** every new group with 15 or more posts is re-read by the LLM, which splits it if it mixes questions (the biggest part keeps the ID) or rewords the question to match the posts.
+  7. **Stable IDs:** a new group whose post centroid is at least 0.88 cosine from a group made in an **earlier** run is merged into it. Groups from the same run aren't merged with each other, because the LLM already made them distinct.
+  8. **Rank:** score = Σ 0.5^(age/90 days). **Undated posts get the median weight of dated posts**, so they look neither brand new nor ancient. A 2013 post scores about 0. The top 30 groups with 2 or more mentions go to `output/questions.csv`.
+  9. **Example URLs:** up to 3, best-weighted first, taking the best of each source first so a forum and YouTube mix appears when both exist.
+- **Result (run 9, first full run):** 773 groupable posts → **44 groups, 545 posts assigned (70.5%)**. The remaining 228 are mostly vague ("Sir hairfall ke liy kya kre"), off-topic or page boilerplate. 17 groups are flagged medical (pregnancy, minoxidil and finasteride dosing, PCOS, blood tests and so on) and will be skipped for content drafts.
+- **What broke and the fixes:**
+  - **Groq retired `llama-3.3-70b-versatile`** (HTTP 404, "model does not exist"). Groq's current list: `openai/gpt-oss-120b`, `gpt-oss-20b`, `qwen/qwen3.8-27b`. Switched the measured Groq model and the utility fallback to **`openai/gpt-oss-120b`**.
+  - **JSON from Gemini was often malformed in shape:** a list wrapping the object, or two objects back to back. That silently cut the first taxonomy to 11 groups. `parse_json` now decodes every top-level value and merges them, with tests.
+  - **A distance threshold made only 2 micro-clusters,** because hair-fall posts are all close in embedding space. Switched to a fixed cluster count.
+  - **Centroid merging at 0.88 swallowed distinct groups** within one run (centroids of related topics reach about 0.98). Merging now only applies to groups from earlier runs.
+  - **Catch-all groups:** the gap-filling round created vague buckets (for example "Can prescription medications cause hair fall?", which mixed minoxidil side-effect complaints with hair fall after COVID and dengue). The coherence check above came from that.
+  - **Missing broad buyer question:** the first taxonomy made only brand-specific serum groups, not "Which hair growth serum works best?", Pilgrim's core question. The prompt now asks for broad buyer questions as well as specific ones. It's now #2 with 53 mentions.
+  - **A wrongly flipped medical flag:** rewording the dandruff + hair-fall shampoo group (qg-0008) set `medical = true`, which would wrongly exclude a product-choice question from content. Rewording no longer changes the flag, and that one row was corrected by hand.
+- **Runtime:**
+  - The **first** full grouping run took **about 1.5 hours**. Round 1 took about 1.5 minutes; round 2 apparently stalled for about 1.5 hours with no retries logged, probably the laptop sleeping or a hung request, cause unconfirmed. Earlier attempts took 3–8 minutes, mostly LLM calls paced to the free-tier RPM, plus 429/503 backoff. The one-off `gemini-3.5-flash` call takes about 50 seconds.
+  - **Weekly runs are short:** only new posts (dozens, not hundreds) are embedded and assigned, and new groups are proposed only when 15 or more posts fit no existing group.
+- **Caveat for Phase 6/7:** this grouping lives in local SQLite. The scheduled runs will write to Supabase, so the first CI run will regroup from scratch there, with the same method but possibly slightly different wording and IDs.

@@ -71,3 +71,98 @@ def embedder() -> LLMClient | None:
     """Gemini embedding client, or None (caller falls back to local sentence-transformers)."""
     emb = config.models()["utility"]["embeddings"]
     return build_client({"id": f"embed-{emb['model']}", **emb}, {"min_seconds_between_calls": 1})
+
+
+def utility_llms(strong: bool = False) -> list[LLMClient]:
+    """Primary utility LLM, then its fallback (if configured and keyed).
+
+    strong=True uses `utility.llm_strong` (slower, better) as primary, for one-off calls like naming groups.
+    """
+    cfg = config.models()
+    util = cfg["utility"]["llm_strong" if strong and "llm_strong" in cfg["utility"] else "llm"]
+    defaults = {**cfg.get("defaults", {}), "temperature": 0.2, "max_output_tokens": 8000}
+    clients = []
+    primary = build_client({"id": f"utility-{util['model']}", **util}, defaults)
+    if primary:
+        clients.append(primary)
+    spec = _model_spec(util.get("fallback", "")) if util.get("fallback") else None
+    if spec:
+        fb = build_client({**spec, "id": f"utility-{spec['model']}"}, defaults)
+        if fb:
+            clients.append(fb)
+    return clients
+
+
+def parse_json(text: str, key: str | None = None):
+    """Parse a JSON object from an LLM reply.
+
+    Tolerates ``` fences, leading prose, and the list shapes models sometimes return instead of
+    the requested object: `[{"groups": [...]}]`, `[{"groups": [...]}, {"groups": [...]}]`
+    (merged) or a bare list of items (wrapped as {key: items}).
+    """
+    import json
+
+    t = text.strip()
+    if t.startswith("```"):
+        t = t.split("\n", 1)[1] if "\n" in t else t
+        t = t.rsplit("```", 1)[0].strip()
+    try:
+        data = json.loads(t)
+    except ValueError:
+        # Extract every top-level JSON value (models sometimes emit `{...}\n{...}` or add prose).
+        decoder, values, i = json.JSONDecoder(), [], 0
+        while i < len(t):
+            if t[i] in "{[":
+                try:
+                    value, end = decoder.raw_decode(t, i)
+                except ValueError:
+                    i += 1
+                    continue
+                values.append(value)
+                i = end
+            else:
+                i += 1
+        if not values:
+            raise ValueError(f"no JSON in reply: {text[:200]!r}")
+        flat = []
+        for v in values:
+            flat.extend(v if isinstance(v, list) else [v])
+        data = flat[0] if len(flat) == 1 else flat
+    if isinstance(data, list):
+        dicts = [d for d in data if isinstance(d, dict)]
+        if key and dicts and all(key in d for d in dicts):
+            merged = []
+            for d in dicts:
+                merged.extend(d.get(key) or [])
+            return {key: merged}
+        if key:
+            return {key: data}
+        if len(dicts) == 1:
+            return dicts[0]
+    if not isinstance(data, dict):
+        raise ValueError(f"expected a JSON object, got {type(data).__name__}")
+    return data
+
+
+def generate_json(
+    prompt: str,
+    clients: list[LLMClient] | None = None,
+    temperature: float = 0.2,
+    max_tokens: int | None = None,
+    key: str | None = None,
+    strong: bool = False,
+):
+    """Ask for JSON; on API or parse failure try once more, then the next client. Raises if all fail."""
+    clients = clients if clients is not None else utility_llms(strong)
+    if not clients:
+        raise LLMError("no utility LLM available (set GEMINI_API_KEY or GROQ_API_KEY)")
+    last: Exception | None = None
+    for client in clients:
+        for attempt in range(2):
+            try:
+                resp = client.generate(prompt, json_mode=True, temperature=temperature, max_tokens=max_tokens)
+                return parse_json(resp.text, key)
+            except (LLMError, ValueError) as exc:
+                last = exc
+                log.warning("%s: JSON call failed (attempt %d): %s", client.id, attempt + 1, str(exc)[:200])
+    raise LLMError(f"all utility LLMs failed: {last}")

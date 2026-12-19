@@ -5,14 +5,13 @@ Idempotent: signals.url is UNIQUE. A URL seen before only gets `last_seen_run_id
 """
 from __future__ import annotations
 
-import json
 import logging
 import re
 from datetime import datetime, timezone
 
 from geo import config
 from geo.db import DB, to_json
-from geo.llm import LLMError, utility_llm
+from geo.llm import LLMError, parse_json, utility_llm
 from geo.sources.base import Signal
 from geo.sources import youtube
 from geo.sources.reddit import subreddit_of
@@ -144,8 +143,7 @@ def llm_labels(client, batch: list[dict]) -> dict[int, str]:
         for i, r in enumerate(batch)
     )
     resp = client.generate(_LABEL_PROMPT.format(posts=posts), json_mode=True, temperature=0)
-    text = resp.text.strip().removeprefix("```json").removesuffix("```").strip()
-    data = json.loads(text)
+    data = parse_json(resp.text, "labels")
     return {
         int(x["i"]): x["type"]
         for x in data.get("labels", [])

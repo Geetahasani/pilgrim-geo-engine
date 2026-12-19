@@ -19,9 +19,9 @@ models:
     grounding: false                   # Google Search grounding: free tier has zero quota (HTTP 429), so off. Set true on a paid key.
     enabled: true
 
-  - id: groq-llama-3.3-70b
-    provider: groq                     # OpenAI-compatible endpoint
-    model: llama-3.3-70b-versatile
+  - id: groq-gpt-oss-120b
+    provider: groq                     # OpenAI-compatible endpoint; llama-3.3-70b was retired (404), see BUILD_LOG
+    model: openai/gpt-oss-120b
     base_url: https://api.groq.com/openai/v1
     api_key_env: GROQ_API_KEY
     enabled: true
@@ -54,7 +54,13 @@ utility:
     provider: gemini
     model: gemini-3.5-flash-lite
     api_key_env: GEMINI_API_KEY
-    fallback: groq-llama-3.3-70b       # used if Gemini quota is exhausted
+    fallback: groq-gpt-oss-120b        # used if Gemini quota is exhausted
+    min_seconds_between_calls: 5       # free-tier RPM; 4s gave 429s
+  llm_strong:                          # one call per run (proposing/naming question groups): quality > speed
+    provider: gemini
+    model: gemini-3.5-flash            # ~50s per call, much better taxonomy than flash-lite
+    api_key_env: GEMINI_API_KEY
+    fallback: groq-gpt-oss-120b
   embeddings:
     provider: gemini
     model: gemini-embedding-001

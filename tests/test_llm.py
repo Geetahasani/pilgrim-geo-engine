@@ -47,3 +47,15 @@ def test_gemini_falls_back_to_ungrounded(monkeypatch):
     resp2 = client.generate("q2", grounding=True)
     assert calls == [True, False, False]
     assert resp2.grounded is False and "grounding_error" in resp2.raw
+
+
+def test_parse_json_shapes():
+    from geo.llm import parse_json
+
+    assert parse_json('{"groups": [1]}', "groups") == {"groups": [1]}
+    assert parse_json('```json\n{"groups": [1]}\n```', "groups") == {"groups": [1]}
+    assert parse_json('[{"groups": [1]}]', "groups") == {"groups": [1]}
+    assert parse_json('[{"groups": [1]}, {"groups": [2]}]', "groups") == {"groups": [1, 2]}
+    assert parse_json('[{"i": 0, "g": "G1"}]', "assign") == {"assign": [{"i": 0, "g": "G1"}]}
+    assert parse_json('Sure! {"labels": []}') == {"labels": []}
+    assert parse_json('{"groups": [1]}\n{"groups": [2]}', "groups") == {"groups": [1, 2]}

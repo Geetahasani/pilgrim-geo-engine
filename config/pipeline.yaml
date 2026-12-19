@@ -1,0 +1,20 @@
+# Tunables for grouping, ranking and export.
+cluster:
+  signal_types: [question, pain_point, recommendation]   # `other` is never grouped
+  posts_per_micro_cluster: 5     # agglomerative (cosine, average linkage) pre-clustering for the LLM
+  max_clusters_in_prompt: 140    # biggest micro-clusters shown to the LLM when proposing groups
+  examples_per_cluster: 3
+  max_rounds: 2                  # round 2 proposes groups for posts that fit no group in round 1
+  min_pool_for_new_groups: 15    # propose new groups only when this many signals fit no existing group
+  assign_batch_size: 40          # posts per LLM assignment call
+  group_match_threshold: 0.88    # centroid cosine: a new group this close to an existing one is merged into it
+  refine_min_mentions: 15        # new groups this big get a coherence check (split mixed groups / reword)
+  min_mentions: 2                # groups below this are kept but not exported
+
+ranking:
+  half_life_days: 90             # recency weight = 0.5 ** (age_days / half_life)
+  undated_weight: median         # weight for date_estimated signals: median weight of dated signals
+  top_n: 30
+
+export:
+  example_urls: 3
