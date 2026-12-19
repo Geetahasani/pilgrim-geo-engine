@@ -31,6 +31,13 @@ models:
     min_seconds_between_calls: 20      # free tier: 8k tokens/min
     enabled: true
 
+  - id: exa-answer
+    provider: exa                      # search-backed answer engine (like Perplexity); returns its source pages
+    model: exa-answer
+    api_key_env: EXA_API_KEY
+    min_seconds_between_calls: 1       # ~$0.005/call -> ~$0.38 per 75-call run (paid from Exa free credits)
+    enabled: true
+
   - id: groq-qwen3.8-27b               # not measured; used as the utility fallback (own token budget)
     provider: groq
     model: qwen/qwen3.8-27b

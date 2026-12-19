@@ -5,6 +5,7 @@ import logging
 
 from geo import config
 from geo.llm.base import LLMClient, LLMError, LLMResponse
+from geo.llm.exa import ExaAnswerClient
 from geo.llm.gemini import GeminiClient
 from geo.llm.openai_compat import OpenAICompatClient
 
@@ -14,6 +15,7 @@ __all__ = ["LLMClient", "LLMError", "LLMResponse", "build_client", "measured_mod
 
 _PROVIDERS = {
     "gemini": GeminiClient,
+    "exa": ExaAnswerClient,
     "groq": OpenAICompatClient,
     "mistral": OpenAICompatClient,
     "openai": OpenAICompatClient,

@@ -59,3 +59,18 @@ def test_parse_json_shapes():
     assert parse_json('[{"i": 0, "g": "G1"}]', "assign") == {"assign": [{"i": 0, "g": "G1"}]}
     assert parse_json('Sure! {"labels": []}') == {"labels": []}
     assert parse_json('{"groups": [1]}\n{"groups": [2]}', "groups") == {"groups": [1, 2]}
+
+
+def test_exa_answer_parses_citations(monkeypatch):
+    from geo.llm.exa import ExaAnswerClient
+
+    client = ExaAnswerClient({"id": "exa-answer", "model": "exa-answer"}, "k", {"min_seconds_between_calls": 0})
+    monkeypatch.setattr(client, "_post", lambda *a, **k: {
+        "answer": "Try Pilgrim serum [1][2]. See a dermatologist [2].",
+        "citations": [{"url": "https://www.vogue.in/x", "title": "Vogue"}, {"url": "https://discoverpilgrim.com/p"}],
+        "costDollars": {"total": 0.005},
+    })
+    resp = client.generate("q")
+    assert resp.text == "Try Pilgrim serum. See a dermatologist."
+    assert [c["domain"] for c in resp.citations] == ["vogue.in", "discoverpilgrim.com"]
+    assert resp.grounded and resp.raw["cost"] == 0.005

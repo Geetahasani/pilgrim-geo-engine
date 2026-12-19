@@ -165,3 +165,24 @@ Decisions, trade-offs, what broke and why, in time order (times IST).
 
   Spot checks: The Derma Co appears only once in 75 answers, so 0 is correct. The LLM-verified Minimalist hits are genuine ("brands like Minimalist, Pilgrim, Mamaearth"). The spread is small (±2–8 pts), so 3 repeats with a majority vote gives stable numbers.
 - **Gemini names no URLs or domains** in its answers (0 "named in answer" sources in 75 answers). So on the free tier the Cited sources view will be thin for Gemini. This is a real limitation of ungrounded models, stated on the dashboard and in the README rather than hidden.
+
+## 2026-12-19 22:15: Real citations from Exa /answer
+
+- **Test (about 2 minutes):** Exa's `/answer` endpoint (same `EXA_API_KEY`) returns an answer plus the pages it was built from, with dates. It takes about 2 seconds a call and costs **$0.005 a call**, so a full run (75 calls) costs about **$0.38**, under the ~$1 limit. Added as the third measured model **`exa-answer`** (`src/geo/llm/exa.py`). Citations are stored as `kind = opened` (real sources). `[1][2]` markers are stripped before brand detection.
+- **First run (run 12):** 75 of 75 answers, 0 failures, $0.375.
+
+  | Brand | Mentioned (≥2 of 3) | Own site cited |
+  |---|---|---|
+  | Mamaearth | 3 / 25 | 0 |
+  | Minimalist | 2 / 25 | 0 |
+  | WOW Skin Science | 2 / 25 | 0 |
+  | Pilgrim | 0 / 25 | 3 |
+  | Plum, The Derma Co | 0 / 25 | 0 |
+
+  Exa answers are short and cautious ("no single shampoo stops hair fall… see a dermatologist") and rarely name brands. That contrasts with Gemini (Pilgrim 11/25), which is why we measure more than one engine.
+- **Most-cited domains** (all answers): apollopharmacy.in 48, amazon.in 36, traya.health 27, nykaa.com 21, lotusfemcare.com 21, vogue.in 18, manmatters.com 18, NIH/PMC 15, headandshoulders.co.in 15. These are pharmacies, marketplaces, D2C hair-loss brands' own content, and beauty media: the places Pilgrim's content needs to appear in, or match.
+- **Budget:** Exa now pays for collection (about $0.26 a run) plus answers (about $0.38 a run), so about $0.64 a weekly run from free credits. Worth watching; it can be cut by lowering `max_text_chars` or the number of search queries.
+
+## Plan for Phase 6: keep the existing data
+
+- Rather than regrouping from scratch in Supabase, a **one-off script copies the local SQLite data into Supabase** (runs, signals with embeddings, question groups, signal↔group links, group stats, SoV answers, mentions, citations, results). Group IDs then stay identical to `output/questions.csv`, and the first scheduled run continues incrementally from there.
