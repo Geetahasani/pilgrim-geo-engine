@@ -186,3 +186,36 @@ Decisions, trade-offs, what broke and why, in time order (times IST).
 ## Plan for Phase 6: keep the existing data
 
 - Rather than regrouping from scratch in Supabase, a **one-off script copies the local SQLite data into Supabase** (runs, signals with embeddings, question groups, signal↔group links, group stats, SoV answers, mentions, citations, results). Group IDs then stay identical to `output/questions.csv`, and the first scheduled run continues incrementally from there.
+
+## 2026-12-19 22:45: Phase 5, content drafts and the claims check
+
+- **Pilgrim URLs, verified:** direct requests to discoverpilgrim.com product pages return **HTTP 429** to automated clients (blog pages return 200). So we don't hit the site; product URLs were confirmed through search-engine results on the brand's domain. The on-site search links were replaced with real product pages: Spanish Rosemary shampoo (`/products/spanish-rosemary-biotin-anti-hairfall-shampoo`), Redensyl & Anagain shampoo and hair mask, plus the Spanish Rosemary collection. Each page in `config/pilgrim_pages.yaml` has a `facts` line (ingredients from its product page), and **drafts may state only those facts**: no invented results, percentages or prices.
+- **Choosing what to write** (`geo.content.select_groups`):
+  - Candidates are the top 20 ranked groups that are **not medical** and have 5 or more mentions.
+  - One LLM call maps each group to relevant Pilgrim product or collection pages, to related fixed buyer questions, and to a preferred format.
+  - **Priority = group score × (1 − Pilgrim's mention rate on the related buyer questions)** in each model's latest SoV run. Groups with no relevant Pilgrim product are dropped.
+  - The top 3 get drafts with **distinct formats** (comparison, FAQ, blog section). A first version forced one of each format, which skipped the #2 serum group for a low-ranked rosemary-vs-minoxidil comparison, so formats are now assigned to the top 3 instead.
+- **Drafting:** the stronger `gemini-3.5-flash` gets the question, 8 real posts (mixing forum and YouTube, **only questions and pain points**, since a first version quoted competitor BBlunt endorsements) and the product facts. Rules:
+  - answer first, non-salesy, Pilgrim mentioned at most twice;
+  - hedged wording only, no medicine doses, a dermatologist line;
+  - compare ingredients, not competitor brands;
+  - end with "What shoppers are asking": quoted posts with links, Hinglish translated.
+- **Claims check** (`config/claims.yaml`):
+  - Regex blocklist: cure, regrow/regrowth, stops/prevents/treats/reverses hair fall, guaranteed, 100%, clinically proven, proven to, permanent, miracle, no side effects, heal, FDA-approved.
+  - A **required** dermatologist mention.
+  - Verbatim shopper quotes (`>` lines), URLs and official product names ("Hair Regrowth Kit") are not checked.
+  - A failing draft is regenerated once with the exact flagged lines. If it still fails it's stored with `passed_claims_check = false`, not exported, and the next candidate takes its slot.
+  - Tests cover each pattern, hedged wording that passes, the required line, and quote/URL exemptions.
+- **What the check caught:**
+  - First drafts used "cure", "regrow" and "permanently" (shampoo FAQ).
+  - "cure" (hard-water post).
+  - The serum draft failed **twice** because its heading repeated the shopper's question word for word ("…best for **regrowing** hair…"). The prompt now requires shopper wording to be rephrased in titles and headings, and backups fill failed slots.
+- **Final drafts (run 15): 3 of 3 passed on the first try** (`output/content/`):
+
+  | Group | Question (mentions) | Format | Pilgrim pages linked | Pilgrim SoV on related buyer Qs |
+  |---|---|---|---|---|
+  | qg-0007 | Best anti-hair fall shampoo in India (66) | comparison of ingredient approaches | Redensyl & Anagain shampoo, Spanish Rosemary shampoo | 25% |
+  | qg-0002 | Which hair growth serum is best for thinning hair (53) | FAQ | Advanced Hair Growth Serum, roll-on | 33% |
+  | qg-0009 | Hair fall from hard or borewell water (22) | blog section | both shampoos | 0% |
+
+  Each draft answers first, uses hedged wording, links verified product pages, recommends a dermatologist, and ends with 4 real shopper questions with links (Hinglish translated). Medical groups (minoxidil, finasteride, pregnancy, PCOS…) were never candidates.

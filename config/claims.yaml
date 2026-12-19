@@ -1,0 +1,27 @@
+# Claims check for content drafts. A draft passes only if no forbidden pattern matches
+# (outside verbatim shopper quotes, i.e. lines starting with ">") and every required phrase is present.
+# Patterns are case-insensitive regular expressions.
+
+forbidden:
+  - {pattern: '\bcur(e|es|ed|ing)\b', why: "cure claim"}
+  - {pattern: '\bre-?grow(s|ing|n|th)?\b', why: "regrowth claim"}
+  - {pattern: '\bstop(s|ped|ping)?\s+(your\s+)?(hair\s*fall|hair\s+loss|shedding|balding)', why: "stops hair fall"}
+  - {pattern: '\bprevent(s|ed|ing)?\s+(your\s+)?(hair\s*fall|hair\s+loss|baldness)', why: "prevents hair loss"}
+  - {pattern: '\b(treat(s|ed|ing)?|treatment\s+for)\s+(hair\s*fall|hair\s+loss|alopecia|baldness|thinning)', why: "treats a condition"}
+  - {pattern: '\breverse(s|d)?\s+(hair\s*fall|hair\s+loss|baldness|thinning)', why: "reverses hair loss"}
+  - {pattern: '\bguarantee(d|s)?\b', why: "guarantee"}
+  - {pattern: '\b100\s?%', why: "absolute claim"}
+  - {pattern: '\bclinically\s+proven\b', why: "unsupported clinical claim"}
+  - {pattern: '\bproven\s+to\b', why: "unsupported proof claim"}
+  - {pattern: '\bpermanent(ly)?\b', why: "permanence claim"}
+  - {pattern: '\bmiracle\b', why: "miracle claim"}
+  - {pattern: '\bno\s+side[\s-]effects\b', why: "safety absolute"}
+  - {pattern: '\bheal(s|ed|ing)?\b', why: "healing claim"}
+  - {pattern: '\bfda[\s-]approved\b', why: "regulatory claim"}
+
+required:
+  - {pattern: '\bdermatologist\b', why: "must recommend consulting a dermatologist"}
+
+# Official product names that contain a flagged word; removed before checking (URLs are always ignored).
+allowed_phrases:
+  - "Hair Regrowth Kit"

@@ -1,6 +1,7 @@
-# Pilgrim pages used to (a) match question groups to a relevant product and
-# (b) link from content drafts. `topics` are matched against group labels/embeddings.
-# verified: true = URL confirmed via search on 2026-12-19. Unverified ones must be checked before use.
+# Pilgrim pages used to (a) match question groups to a relevant product and (b) link from content drafts.
+# `facts` are the ONLY product facts drafts may state (taken from the product page / ingredient list).
+# Verified 2026-12-19 via search-engine index (direct requests to product pages return HTTP 429 to
+# automated clients, so we don't hit the site; blog pages returned 200).
 
 pages:
   - id: redensyl-serum
@@ -8,6 +9,9 @@ pages:
     url: https://discoverpilgrim.com/products/3-redensyl-4-anagain-hair-growth-serum
     type: product
     topics: [hair growth serum, redensyl, anagain, thinning, density, minoxidil alternative]
+    facts: >-
+      Leave-in scalp serum with 3% Redensyl, 4% Anagain and 5% Capilia Stem Cell Complex; the ingredient list also
+      includes rosemary leaf extract, caffeine, biotin, niacinamide and saw palmetto. Sold in 30 ml, 50 ml and 100 ml.
     verified: true
 
   - id: redensyl-roll-on
@@ -15,6 +19,33 @@ pages:
     url: https://discoverpilgrim.com/products/3-redensyl-4-anagain-5-capilia-stem-cell-complex-advanced-hair-growth-serum-roll-on
     type: product
     topics: [hairline, roll-on, targeted application, thinning patches]
+    facts: "Roll-on (25 ml) version of the Redensyl, Anagain and Capilia Stem Cell Complex serum for targeted application."
+    verified: true
+
+  - id: redensyl-shampoo
+    title: "Redensyl & Anagain Hairfall Control Shampoo"
+    url: https://discoverpilgrim.com/products/redensyl-anagain-hairfall-control-shampoo
+    type: product
+    topics: [hair fall shampoo, redensyl, anagain, daily shampoo, thinning]
+    facts: "Daily, unisex shampoo formulated with Redensyl, Anagain and Baicapil. Sold in 200 ml and 400 ml."
+    verified: true
+
+  - id: rosemary-shampoo
+    title: "Spanish Rosemary & Multi-Protein Serum Anti-Hairfall Shampoo"
+    url: https://discoverpilgrim.com/products/spanish-rosemary-biotin-anti-hairfall-shampoo
+    type: product
+    topics: [rosemary, shampoo, hair fall shampoo, breakage, biotin]
+    facts: >-
+      Shampoo with Spanish rosemary oil, hydrolysed rice, wheat and pea proteins, biotin, niacinamide and hyaluronate,
+      plus argan, almond and coconut oils. Positioned for hair fall due to breakage. Sold in 200 ml and 400 ml.
+    verified: true
+
+  - id: hair-mask
+    title: "Redensyl & Anagain Hairfall Control Hair Mask"
+    url: https://discoverpilgrim.com/products/redensyl-anagain-hairfall-control-hair-mask
+    type: product
+    topics: [hair mask, breakage, conditioning, redensyl]
+    facts: "Rinse-off hair mask (200 g) with Redensyl, Anagain, Korean black rice and amino acids; leave on 5-10 minutes, twice a week."
     verified: true
 
   - id: hair-regrowth-kit
@@ -22,20 +53,15 @@ pages:
     url: https://discoverpilgrim.com/products/hair-regrowth-kit
     type: product
     topics: [hair fall routine, shampoo, hair mask, redensyl]
+    facts: "Bundle of the Redensyl & Anagain Hairfall Control Shampoo, the Redensyl & Anagain Hair Mask and the Advanced Hair Growth Serum."
     verified: true
 
-  - id: rosemary-shampoo
-    title: "Spanish Rosemary & Multi-Protein Anti-Hairfall Shampoo"
-    url: https://discoverpilgrim.com/search?q=rosemary+shampoo   # on-site search page (product slug not confirmed)
-    type: search
-    topics: [rosemary, shampoo, hair fall shampoo, breakage]
-    verified: true
-
-  - id: hair-mask
-    title: "Pilgrim hair masks"
-    url: https://discoverpilgrim.com/search?q=hair+mask   # on-site search page
-    type: search
-    topics: [hair mask, dry hair, breakage, conditioning]
+  - id: rosemary-collection
+    title: "Spanish Rosemary range"
+    url: https://discoverpilgrim.com/collections/spanish-rosemary
+    type: collection
+    topics: [rosemary, rosemary oil, hair growth oil]
+    facts: "Pilgrim's Spanish Rosemary range (shampoo, conditioner, hair mask and hair oil)."
     verified: true
 
   - id: hair-fall-collection
@@ -43,6 +69,7 @@ pages:
     url: https://discoverpilgrim.com/collections/hair-fall-hair-growth
     type: collection
     topics: [hair fall, hair growth]
+    facts: "Pilgrim's hair fall and hair growth range."
     verified: true
 
   - id: blog-hair-density
@@ -50,6 +77,7 @@ pages:
     url: https://discoverpilgrim.com/blogs/discover-beauty-secrets/how-to-increase-hair-density-dermatologist-guide
     type: blog
     topics: [density, thinning, routine]
+    facts: "Pilgrim blog guide on hair density."
     verified: true
 
   - id: blog-redensyl
@@ -57,4 +85,5 @@ pages:
     url: https://discoverpilgrim.com/blogs/discover-beauty-secrets/redensyl-benefits-side-effects-and-uses
     type: blog
     topics: [redensyl, side effects, minoxidil comparison]
+    facts: "Pilgrim blog explainer on Redensyl."
     verified: true
