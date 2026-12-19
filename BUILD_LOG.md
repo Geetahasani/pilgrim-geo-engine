@@ -235,3 +235,32 @@ Decisions, trade-offs, what broke and why, in time order (times IST).
   - the claims check now flags naming minoxidil or finasteride outside shopper quotes, and any "clog follicles/pores" claim;
   - the prompt says no medicine rows and only well-established causes.
 - All three draft bodies pass the check.
+
+## 2026-12-20 02:40: Phase 6, Supabase and the dashboard
+
+- **Copy, not regroup.** `scripts/sqlite_to_supabase.py` copies every local table into Supabase:
+  - It keeps all ids, so group ids match `questions.csv`.
+  - It moves the id sequences past the copied rows.
+  - It's safe to re-run (`ON CONFLICT DO NOTHING`; `--check` only compares counts).
+  - Result: all 11 tables match (825 signals, 44 groups, 150 SoV answers, 600 citations, 15 runs…).
+- **Connection string.** The value pasted from Supabase was the Prisma style (`?pgbouncer=true`, transaction pooler on port 6543), and its password contained a raw `@`. `db.py` now handles both:
+  - it drops the Prisma-only option;
+  - it percent-encodes the password;
+  - it turns off prepared statements, which the transaction pooler can't hold.
+- **Read-only public access** (`005_dashboard_views.sql`, Postgres only):
+  - Every table has RLS on, with SELECT-only policies for the anon/publishable key, and column grants that hide embeddings, centroids and raw provider payloads.
+  - The views (`v_latest_sov`, `v_sov_over_time`, `v_top_groups`, `v_cited_domains`, `v_content`) use `security_invoker`, so the same rules apply to them.
+  - Checked through the public API with the anon key: views read fine, the `embedding` column is denied, insert is denied, and delete returns 401 with the row left in place.
+- **Insights** live in `config/insights.yaml` and are synced into an `insights` table on every export. The dashboard shows them on the Questions tab.
+- **Dashboard** (`web/`, React + Vite + TypeScript + Tailwind + Recharts). It loads without login. Tabs:
+  - **Questions:** top 30 groups, medical flag, mixed-source examples.
+  - **Share of voice:** grouped bars per brand and model with spread whiskers, a table, and a trend chart that appears from the second run.
+  - **Cited sources:** top domains, "opened" vs "named in answer", Pilgrim's own site highlighted.
+  - **Content:** the 3 drafts with claims-check status.
+  - **Runs.**
+- **Chart choices:**
+  - Colours follow the model, not the rank, using the first 3 colourblind-safe palette slots.
+  - Pilgrim is marked by a bold label, not a colour.
+  - Every chart has a table view, and dark mode is supported.
+- **Drafts in the database** for run 15 were updated to match today's hand-fixed files, so the dashboard and `output/content/` agree.
+- **One gap:** the dashboard isn't on Vercel yet, because deploying needs the Vercel account.

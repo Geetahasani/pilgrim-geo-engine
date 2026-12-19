@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 
 from geo import config
 from geo.cluster import recency_weights
-from geo.db import DB
+from geo.db import DB, to_json, utcnow_iso
 
 log = logging.getLogger(__name__)
 
@@ -99,5 +99,20 @@ def write_sov_csv(db: DB) -> int:
     return len(ordered)
 
 
+def sync_insights(db: DB) -> int:
+    """Upsert config/insights.yaml into the insights table so the dashboard shows them."""
+    items = config.load("insights").get("insights", [])
+    for it in items:
+        db.execute(
+            "INSERT INTO insights (id, title, detail, evidence, updated_at) VALUES (?, ?, ?, ?, ?) "
+            "ON CONFLICT (id) DO UPDATE SET title = excluded.title, detail = excluded.detail, "
+            "evidence = excluded.evidence, updated_at = excluded.updated_at",
+            (it["id"], it["title"], it.get("detail"), to_json(it.get("evidence", [])), utcnow_iso()),
+        )
+    db.commit()
+    return len(items)
+
+
 def run(db: DB, run_id: int) -> dict:
-    return {"questions_csv_rows": write_questions_csv(db), "sov_csv_rows": write_sov_csv(db)}
+    return {"questions_csv_rows": write_questions_csv(db), "sov_csv_rows": write_sov_csv(db),
+            "insights": sync_insights(db)}

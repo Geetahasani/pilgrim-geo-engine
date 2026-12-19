@@ -51,6 +51,21 @@ def from_json(value: Any) -> Any:
         return value
 
 
+def clean_pg_url(url: str) -> str:
+    """Accept the URL as copied from Supabase: drop Prisma-only options (pgbouncer=true) and
+    percent-encode a password that contains raw @ : / ? # characters."""
+    from urllib.parse import parse_qsl, quote, unquote, urlencode
+
+    scheme, sep, rest = url.partition("://")
+    rest, _, query = rest.partition("?")
+    if "@" in rest:
+        creds, _, hostpart = rest.rpartition("@")
+        user, _, pwd = creds.partition(":")
+        rest = f"{user}:{quote(unquote(pwd), safe='')}@{hostpart}" if pwd else f"{user}@{hostpart}"
+    params = [(k, v) for k, v in parse_qsl(query) if k not in ("pgbouncer", "connection_limit")]
+    return f"{scheme}{sep}{rest}" + (f"?{urlencode(params)}" if params else "")
+
+
 class DB:
     def __init__(self, url: str | None = None, sqlite_path: Path | None = None):
         self.url = url if url is not None else env("DATABASE_URL")
@@ -59,7 +74,9 @@ class DB:
             from psycopg.rows import dict_row
 
             self.dialect = "postgres"
-            self.conn = psycopg.connect(self.url, row_factory=dict_row, autocommit=False)
+            # prepare_threshold=None: Supabase's transaction pooler (port 6543) can't keep prepared statements.
+            self.conn = psycopg.connect(clean_pg_url(self.url), row_factory=dict_row, autocommit=False,
+                                        prepare_threshold=None)
             log.info("DB: Postgres")
         else:
             path = sqlite_path or DATA_DIR / "geo.sqlite"

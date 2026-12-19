@@ -36,3 +36,11 @@ def test_run_lifecycle(tmp_path):
     db.finish_run(rid, "success", {"collect": {"new": 3}})
     row = db.query_one("SELECT status, stats FROM runs WHERE id = ?", (rid,))
     assert row["status"] == "success" and '"new": 3' in row["stats"]
+
+
+def test_clean_pg_url_encodes_password_and_drops_prisma_option():
+    from geo.db import clean_pg_url
+    url = "postgresql://postgres.abc:p@ss:w0rd@host.example.com:6543/postgres?pgbouncer=true"
+    assert clean_pg_url(url) == "postgresql://postgres.abc:p%40ss%3Aw0rd@host.example.com:6543/postgres"
+    already = "postgresql://u:p%40ss@h:5432/db?sslmode=require"
+    assert clean_pg_url(already) == already
