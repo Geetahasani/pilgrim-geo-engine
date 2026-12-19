@@ -87,7 +87,9 @@ def utility_llms(strong: bool = False) -> list[LLMClient]:
         clients.append(primary)
     spec = _model_spec(util.get("fallback", "")) if util.get("fallback") else None
     if spec:
-        fb = build_client({**spec, "id": f"utility-{spec['model']}"}, defaults)
+        # utility calls never use the measured model's search tool or its slow pacing
+        fb_spec = {k: v for k, v in spec.items() if k not in ("tools", "min_seconds_between_calls", "max_output_tokens")}
+        fb = build_client({**fb_spec, "id": f"utility-{spec['model']}"}, defaults)
         if fb:
             clients.append(fb)
     return clients

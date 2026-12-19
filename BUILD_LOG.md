@@ -127,3 +127,41 @@ Decisions, trade-offs, what broke and why, in time order (times IST).
   - The **first** full grouping run took **about 1.5 hours**. Round 1 took about 1.5 minutes; round 2 apparently stalled for about 1.5 hours with no retries logged, probably the laptop sleeping or a hung request, cause unconfirmed. Earlier attempts took 3–8 minutes, mostly LLM calls paced to the free-tier RPM, plus 429/503 backoff. The one-off `gemini-3.5-flash` call takes about 50 seconds.
   - **Weekly runs are short:** only new posts (dozens, not hundreds) are embedded and assigned, and new groups are proposed only when 15 or more posts fit no existing group.
 - **Caveat for Phase 6/7:** this grouping lives in local SQLite. The scheduled runs will write to Supabase, so the first CI run will regroup from scratch there, with the same method but possibly slightly different wording and IDs.
+
+## 2026-12-19 22:00: Phase 4, share of voice and sources
+
+- **Method** (`geo.sov`):
+  - Each measured model gets each of the 25 buyer questions **3 times** with the prompt `I'm a shopper in India. {question}`, which names no brand.
+  - Every raw answer is stored in `sov_answers`, UNIQUE on run, model, question and repeat. Re-running the step for the same run only asks what's missing or failed.
+  - A **brand counts for a question if it appears in at least 2 of the 3 answers** (majority vote).
+  - A question is included only if at least 2 repeats succeeded.
+  - `sov_results` also stores each repeat's own share of voice and the **spread = (max − min) / 2**, shown as "±x pts".
+- **Brand detection** (`geo.brand_detect`):
+  - Aliases match case-insensitively on word boundaries ("Mama Earth", "Derma Co", "WOW Skin").
+  - Ambiguous words (Plum, WOW, Minimalist) count only with a product word within ±30 characters, e.g. "Plum shampoo" or "Minimalist 18% serum".
+  - A bare ambiguous hit goes to a one-line LLM check.
+  - A brand's own domain in the text also counts.
+  - Position = the order brands are first named.
+  - Tests cover "a plum every day", "Wow, that's a lot of hair fall", "a minimalist routine with fewer products" (all **not** mentions) and "pilgrimage" (word boundary).
+  - Bug found by the tests: "product" and "brand" as context words made "a minimalist routine with fewer products" count as Minimalist. Those generic context words were removed and the window tightened from ±60 to ±30 characters.
+- **Groq `browser_search` test (about 10 minutes):**
+  - It **works on the free tier** and returns real sources: about 11–24 tool steps per answer (searches plus opened pages, e.g. stylesatlife.com, nykaa.com, zigzacmania.com) in 20–40 seconds.
+  - **But it doesn't fit the free budget.** One search answer counts about 50k tokens against `gpt-oss-120b`'s **200,000 tokens per day** (HTTP 429: "tokens per day (TPD): Limit 200000, Used 199927"). That's about 4 search answers a day, against 75 needed per run.
+  - **Decision:** the code path stays (`tools: [browser_search]` in `models.yaml`, parsing `executed_tools` into **opened** pages), but it's **off** on the free tier.
+- **Second measured model:** Groq **`gpt-oss-120b` without tools**, `reasoning_effort: low`, about 2.3k tokens per answer, so 75 answers (about 172k tokens) fit inside one day's 200k budget. Paced at 20 seconds a call because of the 8k tokens/minute limit. The utility fallback moved to `qwen/qwen3.8-27b`, which has its own budget, so grouping and labelling never eat the measurement budget.
+- **Cited sources (must-have), on the free tier:** both models answer without a search tool, so sources are the **URLs and domains written in the answer text**, stored as `kind = named_in_answer` and labelled that way on the dashboard. A model with a search tool (Groq on a paid tier, Perplexity Sonar) automatically stores `kind = opened` instead.
+- **Fail fast on quota:** if a provider says to wait more than 5 minutes (a daily quota is used up), that model is skipped for the rest of the run instead of retrying all 75 calls. Its rows aren't counted (a question needs at least 2 good repeats), and the run is still recorded.
+- **`share_of_voice.csv`** is merged, not overwritten: existing rows are kept, and rows from the DB are added or updated by (run_date, model, brand). History survives a DB rebuild (local SQLite → Supabase) and a re-export never duplicates rows.
+- **First full run (run 11, Gemini only):** 75 of 75 answers, 0 failures, 3 retries on 503s, about 6 minutes. Groq waits for its daily budget to recover after the browser_search tests.
+
+  | Brand | Questions where mentioned (≥2 of 3 repeats) | Per-repeat SoV | Spread |
+  |---|---|---|---|
+  | Minimalist | 14 / 25 (56%) | 52 / 60 / 52% | ±4 pts |
+  | **Pilgrim** | **11 / 25 (44%)** | 40 / 36 / 44% | ±4 pts |
+  | Mamaearth | 11 / 25 (44%) | 44 / 52 / 40% | ±6 pts |
+  | Plum | 6 / 25 (24%) | 20 / 28 / 36% | ±8 pts |
+  | WOW Skin Science | 2 / 25 (8%) | 8 / 12 / 8% | ±2 pts |
+  | The Derma Co | 0 / 25 | 0 / 4 / 0% | ±2 pts |
+
+  Spot checks: The Derma Co appears only once in 75 answers, so 0 is correct. The LLM-verified Minimalist hits are genuine ("brands like Minimalist, Pilgrim, Mamaearth"). The spread is small (±2–8 pts), so 3 repeats with a majority vote gives stable numbers.
+- **Gemini names no URLs or domains** in its answers (0 "named in answer" sources in 75 answers). So on the free tier the Cited sources view will be thin for Gemini. This is a real limitation of ungrounded models, stated on the dashboard and in the README rather than hidden.

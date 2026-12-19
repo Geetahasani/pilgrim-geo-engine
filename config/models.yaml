@@ -24,7 +24,19 @@ models:
     model: openai/gpt-oss-120b
     base_url: https://api.groq.com/openai/v1
     api_key_env: GROQ_API_KEY
+    tools: []                          # [browser_search] works and returns opened pages, but the free tier's
+                                       # 200k tokens/day covers only ~4 search answers (75 needed). Paid tier: enable.
+    reasoning_effort: low              # keeps each answer ~2.3k tokens so 75 answers fit the 200k/day budget
+    max_output_tokens: 2000
+    min_seconds_between_calls: 20      # free tier: 8k tokens/min
     enabled: true
+
+  - id: groq-qwen3.8-27b               # not measured; used as the utility fallback (own token budget)
+    provider: groq
+    model: qwen/qwen3.8-27b
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    enabled: false
 
   - id: mistral-small
     provider: mistral                  # OpenAI-compatible endpoint
@@ -54,13 +66,13 @@ utility:
     provider: gemini
     model: gemini-3.5-flash-lite
     api_key_env: GEMINI_API_KEY
-    fallback: groq-gpt-oss-120b        # used if Gemini quota is exhausted
+    fallback: groq-qwen3.8-27b         # used if Gemini fails; separate Groq budget from the measured model
     min_seconds_between_calls: 5       # free-tier RPM; 4s gave 429s
   llm_strong:                          # one call per run (proposing/naming question groups): quality > speed
     provider: gemini
     model: gemini-3.5-flash            # ~50s per call, much better taxonomy than flash-lite
     api_key_env: GEMINI_API_KEY
-    fallback: groq-gpt-oss-120b
+    fallback: groq-qwen3.8-27b
   embeddings:
     provider: gemini
     model: gemini-embedding-001

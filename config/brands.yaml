@@ -12,9 +12,9 @@ brands:
 
   - name: Minimalist
     domains: [beminimalist.co]
-    aliases: ["Be Minimalist", "beminimalist", "Minimalist's"]
+    aliases: ["Be Minimalist", "beminimalist"]
     ambiguous_aliases: ["Minimalist"]   # "a minimalist routine" is a false positive
-    context_words: [serum, shampoo, brand, redensyl, "hair growth actives", "%", product, "18%"]
+    context_words: [serum, shampoo, redensyl, "hair growth actives", "%", "conditioner"]
 
   - name: Mamaearth
     domains: [mamaearth.in]

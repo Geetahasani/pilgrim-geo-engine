@@ -53,6 +53,7 @@ class LLMClient:
         self.min_interval = spec.get("min_seconds_between_calls", defaults.get("min_seconds_between_calls", 4))
         self.max_retries = spec.get("max_retries", defaults.get("max_retries", 5))
         self.backoff_base = spec.get("backoff_base_seconds", defaults.get("backoff_base_seconds", 2))
+        self.max_wait = spec.get("max_retry_wait_seconds", defaults.get("max_retry_wait_seconds", 300))
         self.stats = CallStats()
         self._last_call = 0.0
 
@@ -105,9 +106,13 @@ class LLMClient:
 
             delay = self.backoff_base * (2**attempt) + random.uniform(0, 1)
             retry_after = resp.headers.get("Retry-After") if status else None
-            if retry_after and retry_after.isdigit():
+            if retry_after and retry_after.replace(".", "", 1).isdigit():
+                if float(retry_after) > self.max_wait:
+                    # e.g. daily quota used up: waiting won't help within this run
+                    self.stats.failures += 1
+                    raise LLMError(f"{self.id}: HTTP {status}, retry after {retry_after}s (quota exhausted)", status, body)
                 delay = max(delay, float(retry_after))
-            delay = min(delay, 120)
+            delay = min(delay, self.max_wait)
             self.stats.retries += 1
             log.warning("%s: HTTP %s, retry %d/%d in %.1fs", self.id, status, attempt + 1, self.max_retries, delay)
             time.sleep(delay)

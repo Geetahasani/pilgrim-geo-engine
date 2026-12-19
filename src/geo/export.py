@@ -1,7 +1,9 @@
 """Step 5: write the required files under output/.
 
-questions.csv: group_id, question, mentions, latest_date, example_urls  (top N, ' | ' separated URLs)
-(share_of_voice.csv and content/ are added in later phases.)
+questions.csv:       group_id, question, mentions, latest_date, example_urls  (top N, ' | ' separated URLs)
+share_of_voice.csv:  run_date, model, brand, answers_mentioning, total_questions  (appended across runs:
+                     existing rows are kept, rows for runs in the DB are added/updated; no duplicates)
+(content/ is added in a later phase.)
 """
 from __future__ import annotations
 
@@ -71,5 +73,31 @@ def write_questions_csv(db: DB) -> int:
     return len(groups)
 
 
+SOV_COLUMNS = ["run_date", "model", "brand", "answers_mentioning", "total_questions"]
+
+
+def write_sov_csv(db: DB) -> int:
+    """Merge DB results into the committed CSV keyed by (run_date, model, brand), so history survives even
+    if the DB is rebuilt (e.g. local SQLite vs Supabase) and a re-export never duplicates a row."""
+    path = config.OUTPUT_DIR / "share_of_voice.csv"
+    rows: dict[tuple, dict] = {}
+    if path.exists():
+        with open(path, newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                rows[(r["run_date"], r["model"], r["brand"])] = r
+    for r in db.query(f"SELECT {', '.join(SOV_COLUMNS)} FROM sov_results WHERE total_questions > 0"):
+        rows[(r["run_date"], r["model"], r["brand"])] = {k: r[k] for k in SOV_COLUMNS}
+    brand_order = [b["name"] for b in config.brands()]
+    ordered = sorted(rows.values(), key=lambda r: (r["run_date"], r["model"],
+                     brand_order.index(r["brand"]) if r["brand"] in brand_order else 99))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=SOV_COLUMNS)
+        w.writeheader()
+        w.writerows(ordered)
+    log.info("wrote %s (%d rows)", path, len(ordered))
+    return len(ordered)
+
+
 def run(db: DB, run_id: int) -> dict:
-    return {"questions_csv_rows": write_questions_csv(db)}
+    return {"questions_csv_rows": write_questions_csv(db), "sov_csv_rows": write_sov_csv(db)}
