@@ -18,6 +18,8 @@ forbidden:
   - {pattern: '\bno\s+side[\s-]effects\b', why: "safety absolute"}
   - {pattern: '\bheal(s|ed|ing)?\b', why: "healing claim"}
   - {pattern: '\bfda[\s-]approved\b', why: "regulatory claim"}
+  - {pattern: '\b(minoxidil|finasteride)\b', why: "names a medicine; say a dermatologist can advise instead"}
+  - {pattern: '\bclog\w*\s+(the\s+|your\s+)?(hair\s+|scalp\s+)?(follicles?|pores)', why: "unsupported follicle-clogging claim"}
   - {pattern: '\b(safe|suitable|gentle enough)\s+(for|to\s+use\s+on)\s+(kids|children|child|babies|toddlers|teens|teenagers)\b', why: "age-safety claim not in product facts"}
 
 required:

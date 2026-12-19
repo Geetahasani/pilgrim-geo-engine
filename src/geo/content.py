@@ -178,7 +178,10 @@ RULES (strict):
   "some small studies suggest", "results vary".
 - The question is in shoppers' words and may say "regrow", "cure" or "stop hair fall": rephrase it in compliant
   language for the title and every heading (e.g. "Which hair growth serum is best for thinning hair?").
-- Do not give medicine doses (minoxidil %, finasteride) or medical advice; say a dermatologist can advise on medicines.
+- Do not name medicines (minoxidil, finasteride) or give medical advice outside the quotes; just say a
+  dermatologist can advise. No medicine rows or columns in tables.
+- Only state causes that are well established: e.g. hard water may cause dryness and breakage; never say it
+  clogs follicles or is the root cause of hair loss.
 - Include a short line recommending a dermatologist for sudden, patchy or persistent hair fall.
 - Write in clear natural English for Indian shoppers. Use ₹ only if a price is given (none are, so avoid prices).
 - End with a "## What shoppers are asking" section: 3-4 of the posts above as markdown blockquotes (translate
@@ -189,8 +192,7 @@ RULES (strict):
   one short FAQ line: "Check the label for age guidance; for children, ask a paediatrician or dermatologist."
   Never say a product is safe or suitable for children or teens unless the product facts above say so.
 - For a comparison of hair growth serums, compare ingredient approaches (e.g. Redensyl, Anagain, peptides,
-  rosemary, caffeine) rather than competitor brands; if minoxidil comes up, say it is a medicine a dermatologist
-  can advise on, without doses.
+  rosemary, caffeine) rather than competitor brands.
 {feedback}
 Return JSON only: {{"title": "...", "markdown": "..."}}"""
 

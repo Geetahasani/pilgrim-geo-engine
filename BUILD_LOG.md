@@ -226,3 +226,12 @@ Decisions, trade-offs, what broke and why, in time order (times IST).
 - **Drafts:** quotes must be on the article's topic, so an age question doesn't land in, say, the "best anti-hair fall shampoo" comparison unless the article addresses it. Where relevant, a draft may add one line: *"Check the label for age guidance; for children, ask a paediatrician or dermatologist."* The claims check now also blocks "safe / suitable / gentle enough for kids / children / teens", because no product fact states age suitability.
 - **Insight for the brand team** (`config/insights.yaml`, to be shown on the dashboard): shoppers ask whether products suit kids and teens, so **Pilgrim could state age guidance clearly on product pages and FAQs.**
 - The current three drafts contain no age quotes and still pass, so they weren't regenerated. The new rules apply from the next run.
+
+## 2026-12-20 00:40: Two draft fixes (your feedback)
+
+- **Shampoo comparison:** the table had no medicine row, but the closing paragraph named minoxidil, and one cell compared rosemary to "standard treatments". Both are now plain hedged lines, plus "consult a dermatologist".
+- **Hard-water draft:** removed "can clog hair follicles" and "the root cause of the issue". It now says only that mineral residue may cause dryness, buildup and breakage.
+- I fixed both by hand-editing the files rather than spending LLM calls on regeneration. To stop them coming back:
+  - the claims check now flags naming minoxidil or finasteride outside shopper quotes, and any "clog follicles/pores" claim;
+  - the prompt says no medicine rows and only well-established causes.
+- All three draft bodies pass the check.

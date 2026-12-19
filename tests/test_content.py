@@ -47,3 +47,10 @@ def test_age_safety_claims_are_flagged_but_age_guidance_line_passes():
     assert not check_claims("Gentle enough for children. Ask a dermatologist.").passed
     ok = "Check the label for age guidance; for children, ask a paediatrician or dermatologist."
     assert check_claims(ok).passed
+
+
+def test_medicine_names_and_follicle_clogging_are_flagged_outside_quotes():
+    assert not check_claims("Minoxidil is another option. Ask a dermatologist.").passed
+    assert not check_claims("Hard water can clog hair follicles. Ask a dermatologist.").passed
+    quote = "> \"Should I use minoxidil?\" (source)\n\nA dermatologist can advise on medicines."
+    assert check_claims(quote).passed

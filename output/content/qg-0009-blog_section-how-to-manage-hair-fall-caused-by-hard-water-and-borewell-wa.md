@@ -27,7 +27,7 @@ Hard water, which is common in many Indian cities and borewell supplies, contain
 
 ### Understanding the Impact of Mineral Buildup
 
-When you wash your hair with hard water, the minerals in the water react with the surfactants in your shampoo. This reaction can leave a residue on the scalp and hair strands. Over time, this residue can clog hair follicles slightly, making the scalp feel itchy or flaky, and can weigh down hair, making it look dull and lifeless. More importantly, the lack of moisture and the physical weight of the mineral deposits can make hair strands fragile. When you comb or style your hair, these weakened strands are more likely to snap. This is why many people notice more hair in the drain or on their pillow after moving to a city with hard water, such as Delhi, Bengaluru, or Ahmedabad.
+When you wash your hair with hard water, the minerals in the water react with the surfactants in your shampoo. This reaction can leave a residue on the scalp and hair strands. Over time, this residue may leave the scalp feeling itchy or flaky, and can weigh down hair, making it look dull and lifeless. More importantly, the lack of moisture and the physical weight of the mineral deposits can make hair strands fragile. When you comb or style your hair, these weakened strands are more likely to snap. This is why many people notice more hair in the drain or on their pillow after moving to a city with hard water, such as Delhi, Bengaluru, or Ahmedabad.
 
 ### Practical Steps to Protect Your Hair
 
@@ -37,7 +37,7 @@ To manage this, focus on a routine that cleanses effectively without stripping n
 
 2.  **Incorporate Protein and Moisture:** Hard water can strip away the natural proteins in hair. Using a shampoo or treatment that contains hydrolysed proteins (like rice, wheat, or pea proteins) can help reinforce the hair structure. The [Spanish Rosemary & Multi-Protein Serum Anti-Hairfall Shampoo](https://discoverpilgrim.com/products/spanish-rosemary-biotin-anti-hairfall-shampoo) includes these proteins along with oils like argan and coconut, which may help reduce hair fall due to breakage by adding slip and moisture. This can make hair feel less dry and more manageable.
 
-3.  **Consider Water Filtration:** If your hair fall is severe, installing a water filter for your shower or tap can significantly reduce the mineral content in the water. This is one of the most direct ways to address the root cause of the issue. Look for filters that specifically target hardness minerals.
+3.  **Consider Water Filtration:** A shower or tap filter may reduce the mineral content of your water, which can help limit buildup on the scalp and hair. Look for filters that specifically target hardness minerals.
 
 4.  **Gentle Detangling:** Use a wide-tooth comb on wet hair to detangle. Wet hair is at its most vulnerable, and aggressive combing can cause mechanical breakage, especially if the hair is already dry from hard water.
 
