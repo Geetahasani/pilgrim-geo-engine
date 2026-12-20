@@ -264,3 +264,23 @@ Decisions, trade-offs, what broke and why, in time order (times IST).
   - Every chart has a table view, and dark mode is supported.
 - **Drafts in the database** for run 15 were updated to match today's hand-fixed files, so the dashboard and `output/content/` agree.
 - **One gap:** the dashboard isn't on Vercel yet, because deploying needs the Vercel account.
+
+## 2026-12-20 21:00: Phase 7, the weekly GitHub Actions run
+
+- **Schedule:** `.github/workflows/weekly.yml` runs every **Monday at 15:30 UTC (21:00 India time)**, plus a manual "Run workflow" button.
+  1. It checks that the 5 secrets are set (`DATABASE_URL`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `EXA_API_KEY`, `YOUTUBE_API_KEY`).
+  2. It runs the tests, then `python -m geo.run --all`.
+  3. It commits `output/` back as `github-actions[bot]`, and keeps `run.log` as an artifact for 30 days.
+  4. If one step fails, the run is "partial" and the job still passes, so the other results are saved. The job fails only when every step fails.
+  5. The job is limited to 150 minutes, and two runs never overlap.
+- **Expected run:** about 45–75 minutes. Collection 1–3 min, grouping of new posts 2–10, share of voice ~35–40 (Groq is paced at one call per 20 s), drafts 5–25.
+- **Exa credit:** about $0.63 a run ($0.26 search + $0.38 answers). The balance is $19 (user, 2026-12-20), so about 30 weekly runs, roughly 7 months.
+- **Daily limits never fail the run.** A model is skipped for the rest of a run after 3 failures in a row, a "retry after" longer than 5 minutes, or 40 minutes in total.
+- **No partial share-of-voice numbers.** A model's result is saved only if it answered at least 80% of the questions (20 of 25). Otherwise the run notes say "… skipped: only 8/25 questions answered", and nothing reaches the CSV or the dashboard. One full Groq run uses about 155k of its 200k daily tokens (about 2,100 per answer), so a second run the same day is skipped this way.
+- **Drafts only change when a new one passes** (user rule):
+  - If a topic's new draft fails the claims check, or the LLM errors, its previous draft stays in `output/content/`.
+  - If fewer than 3 new drafts pass, earlier drafts fill the gap.
+  - A `published` flag (migration 006) marks the live drafts, and the dashboard's Content tab shows exactly those (migration 007).
+- **Small local test** (1 question, all 3 models, local SQLite): all 3 answered, the trigger was recorded as `workflow_dispatch`, and the status was `success`. Tests: 6 new ones for these rules (37 in total).
+- **Mystery solved:** the test paused 15 minutes between two Groq calls with zero retries. The macOS power log shows **idle sleep from 20:36:47 to 20:51:49** (on battery). Run 9's unexplained 1.5-hour stall on Dec 19 was the same thing. GitHub's runners don't sleep. For long local runs, use `caffeinate -i python -m geo.run …`.
+- **Limitation:** Groq answers often stop at the 2,000-token output cap. Raising it would use up Groq's daily tokens within one run, and brand names usually appear early in an answer, so it stays at 2,000.

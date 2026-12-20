@@ -1,0 +1,85 @@
+# Weekly pipeline: collect posts, group questions, measure share of voice, draft content, export CSVs.
+# Results go to Supabase (the dashboard reads them) and output/ is committed back to the repo.
+name: Weekly run
+
+on:
+  schedule:
+    - cron: "30 15 * * 1"   # Mondays 15:30 UTC = 21:00 India time (GitHub may start it a few minutes late)
+  workflow_dispatch:         # "Run workflow" button for a manual run
+
+permissions:
+  contents: write            # to commit output/ back to the repo
+
+concurrency:
+  group: weekly-run          # never two runs at once
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150      # normal run ~45-75 min; each model is capped at 40 min
+    env:
+      PYTHONPATH: src
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      EXA_API_KEY: ${{ secrets.EXA_API_KEY }}
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Check secrets are set
+        run: |
+          missing=""
+          for k in DATABASE_URL GEMINI_API_KEY GROQ_API_KEY EXA_API_KEY YOUTUBE_API_KEY; do
+            [ -n "${!k}" ] || missing="$missing $k"
+          done
+          if [ -n "$missing" ]; then echo "::error::Missing secrets:$missing"; exit 1; fi
+
+      - name: Tests
+        run: python -m pytest -q
+
+      - name: Run pipeline
+        id: pipeline
+        # A step that fails (e.g. an API is down) doesn't stop the others; the run is then marked "partial"
+        # on the dashboard. Only a run where every step failed fails this job.
+        run: |
+          set +e
+          python -m geo.run --all 2>&1 | tee run.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ] && grep -q "finished: partial" run.log; then
+            echo "::warning::Some steps failed; see run.log. Results from the other steps were saved."
+            code=0
+          fi
+          exit $code
+
+      - name: Commit output/
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add output/
+          if git diff --cached --quiet; then
+            echo "No changes in output/"
+          else
+            git commit -m "Weekly run: update questions, share of voice and drafts"
+            git pull --rebase
+            git push
+          fi
+
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: run-log-${{ github.run_number }}
+          path: run.log
+          if-no-files-found: ignore
+          retention-days: 30

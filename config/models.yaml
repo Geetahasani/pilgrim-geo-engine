@@ -10,6 +10,9 @@ defaults:
   min_seconds_between_calls: 4    # polite pacing (Gemini free tier ~10-15 RPM)
   max_retries: 5                  # exponential backoff on 429 / 5xx
   backoff_base_seconds: 2
+  max_failures_in_a_row: 3         # then skip the model for this run (e.g. Groq's daily limit)
+  min_answered_share: 0.8          # a model's SoV counts only if it answered >= 80% of the questions
+  max_minutes_per_model: 40        # rate-limited models (Groq) can crawl; stop and skip after this
 
 models:
   - id: gemini-3.5-flash-lite          # label used in CSV `model` column

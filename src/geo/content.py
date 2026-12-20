@@ -283,21 +283,55 @@ def make_draft(group: dict, posts: list[dict], stats: dict) -> tuple[dict, Claim
     return d, result
 
 
+def file_key(name: str) -> tuple[str, str]:
+    """'qg-0007-comparison-which-is-best.md' -> ('qg-0007', 'comparison')."""
+    parts = name.split("-", 3)
+    return f"{parts[0]}-{parts[1]}", parts[2] if len(parts) > 2 else ""
+
+
+def mark_published(db: DB, names: list[str]) -> None:
+    """Flag the drafts that are live in output/content, so the dashboard shows the same ones."""
+    db.execute("UPDATE content_drafts SET published = ? WHERE published = ?", (False, True))
+    for name in names:
+        group_id, fmt = file_key(name)
+        row = db.query_one(
+            "SELECT id FROM content_drafts WHERE group_id = ? AND format = ? AND passed_claims_check = ? "
+            "ORDER BY run_id DESC LIMIT 1", (group_id, fmt, True))
+        if row:
+            db.execute("UPDATE content_drafts SET published = ? WHERE id = ?", (True, row["id"]))
+    db.commit()
+
+
 def run(db: DB, run_id: int, wanted: int = 3) -> dict:
+    """Draft content for the top groups. A published draft is only replaced by a new one that passes the
+    claims check: if a group's new draft fails, its previous draft stays; if fewer than `wanted` new drafts
+    pass (e.g. the LLM is down), earlier drafts are kept to fill the gap."""
     if not utility_llms():
         return {"skipped": "no LLM key"}
     try:
         candidates = select_groups(db, n=wanted)
     except LLMError as exc:
-        log.error("content selection failed: %s", exc)
+        log.error("content selection failed, keeping the current drafts: %s", exc)
         return {"error": str(exc)[:200]}
     out_dir = config.OUTPUT_DIR / "content"
     out_dir.mkdir(parents=True, exist_ok=True)
+    old_files = sorted(f.name for f in out_dir.glob("*.md"))
+    old_by_group = {file_key(n)[0]: n for n in old_files}
     stats = {"selected": [], "passed": 0, "failed": 0, "regenerated": 0}
-    written: list[str] = []
-    free_formats: list[str] = []  # formats of failed drafts, handed to the next backup candidate
+    written: list[str] = []  # new drafts that passed
+    kept: list[str] = []  # previous drafts kept because the new one failed
+    free_formats: list[str] = []  # formats of failed drafts with nothing to keep, for the next backup candidate
+
+    def keep_previous_or_free_slot(group: dict) -> None:
+        old = old_by_group.get(group["group_id"])
+        if old and old not in kept:
+            kept.append(old)
+            log.warning("%s: new draft not usable, keeping the previous one (%s)", group["group_id"], old)
+        else:
+            free_formats.append(group["format"])
+
     for i, group in enumerate(candidates):
-        if stats["passed"] >= wanted:
+        if len(written) + len(kept) >= wanted:
             break
         if i >= wanted:
             if not free_formats:
@@ -310,7 +344,7 @@ def run(db: DB, run_id: int, wanted: int = 3) -> dict:
         except LLMError as exc:
             log.error("%s: drafting failed: %s", group["group_id"], exc)
             stats["failed"] += 1
-            free_formats.append(group["format"])
+            keep_previous_or_free_slot(group)
             continue
         db.execute(
             """INSERT INTO content_drafts (group_id, run_id, format, title, markdown, source_urls, pilgrim_urls,
@@ -331,13 +365,24 @@ def run(db: DB, run_id: int, wanted: int = 3) -> dict:
             written.append(name)
         else:
             stats["failed"] += 1
-            free_formats.append(group["format"])
-            log.error("%s: still fails claims check, not exported (next candidate takes its slot): %s",
-                      group["group_id"], result.flagged)
-    # keep only this run's drafts in output/content (the DB keeps history)
-    if written:
-        for f in out_dir.glob("*.md"):
-            if f.name not in written:
-                f.unlink()
-    stats["files"] = written
+            log.error("%s: still fails claims check, not exported: %s", group["group_id"], result.flagged)
+            keep_previous_or_free_slot(group)
+
+    # Still short (e.g. LLM errors): keep other previous drafts rather than publish fewer.
+    covered = {file_key(n)[0] for n in written + kept}
+    for name in old_files:
+        if len(written) + len(kept) >= wanted:
+            break
+        if name not in kept and name not in written and file_key(name)[0] not in covered:
+            kept.append(name)
+            covered.add(file_key(name)[0])
+    final = written + [n for n in kept if n not in written]
+    for f in out_dir.glob("*.md"):
+        if f.name not in final:
+            f.unlink()
+    mark_published(db, final)
+    stats["files"] = final
+    if kept:
+        stats["kept_previous"] = kept
+        stats["notes"] = f"kept {len(kept)} previous draft(s) because new ones failed or were missing"
     return stats

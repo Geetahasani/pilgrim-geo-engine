@@ -85,7 +85,9 @@ def main(argv: list[str] | None = None) -> int:
             log.error("step %s failed: %s\n%s", step, exc, traceback.format_exc())
 
     status = "success" if not failed else ("failed" if len(failed) == len(selected) else "partial")
-    db.finish_run(run_id, status, stats, notes=f"failed: {', '.join(failed)}" if failed else None)
+    notes = [f"failed: {', '.join(failed)}"] if failed else []
+    notes += [s["notes"] for s in stats.values() if isinstance(s, dict) and s.get("notes")]
+    db.finish_run(run_id, status, stats, notes="; ".join(notes) or None)
     log.info("run %s finished: %s", run_id, status)
     db.close()
     return 0 if status == "success" else 1

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 from datetime import datetime
 
 from geo import config
@@ -78,25 +79,40 @@ def ask_all(db: DB, run_id: int, run_date: str, stats: dict) -> None:
     if only_models:
         clients = [c for c in clients if c.id in {m.strip() for m in only_models.split(",")}]
     stats["models"] = [c.id for c in clients]
+    defaults = config.models().get("defaults", {})
+    max_in_a_row = defaults.get("max_failures_in_a_row", 3)
+    budget_s = defaults.get("max_minutes_per_model", 40) * 60
     for client in clients:
         done = existing_ok(db, run_id, client.id)
-        asked = cached = failed = 0
+        asked = cached = failed = in_a_row = 0
+        skipped = None
+        started = time.monotonic()
         grounding = bool(client.spec.get("grounding"))
         for q in questions:
             for k in range(repeats):
                 if (q["id"], k) in done:
                     cached += 1
                     continue
+                if time.monotonic() - started > budget_s:
+                    # e.g. Groq answering one call every few minutes near its daily limit
+                    skipped = f"time budget of {budget_s // 60} min used up"
+                    log.error("%s: %s, skipping its remaining questions this run", client.id, skipped)
+                    break
                 try:
                     resp = client.generate(template.format(question=q["text"]), grounding=grounding)
                     save_answer(db, run_id, run_date, client.id, q, k, resp)
                     asked += 1
+                    in_a_row = 0
                 except LLMError as exc:
                     failed += 1
+                    in_a_row += 1
                     save_answer(db, run_id, run_date, client.id, q, k, error=str(exc)[:500])
                     log.error("%s %s#%d failed: %s", client.id, q["id"], k, str(exc)[:200])
-                    if "quota exhausted" in str(exc):
-                        log.error("%s: quota exhausted, skipping its remaining questions this run", client.id)
+                    if "quota exhausted" in str(exc) or in_a_row >= max_in_a_row:
+                        # Usually a daily limit (e.g. Groq's 100 requests/day): waiting won't help in this run,
+                        # so skip the model instead of failing the run or spending an hour on retries.
+                        skipped = "daily limit" if "quota exhausted" in str(exc) else f"{in_a_row} failures in a row"
+                        log.error("%s: %s, skipping its remaining questions this run", client.id, skipped)
                         break
             else:
                 log.info("%s: %s done", client.id, q["id"])
@@ -104,6 +120,8 @@ def ask_all(db: DB, run_id: int, run_date: str, stats: dict) -> None:
             break  # quota exhausted
         stats[client.id] = {"asked": asked, "cached": cached, "failed": failed, "api_calls": client.stats.calls,
                             "retries": client.stats.retries}
+        if skipped:
+            stats[client.id]["stopped_early"] = skipped
         log.info("%s: asked %d, cached %d, failed %d", client.id, asked, cached, failed)
 
 
@@ -135,8 +153,10 @@ def detect_mentions(db: DB, run_id: int) -> int:
     return len(answers)
 
 
-def aggregate(db: DB, run_id: int, run_date: str) -> list[dict]:
-    """One row per (model, brand): majority-vote mentions + per-repeat rates and spread."""
+def aggregate(db: DB, run_id: int, run_date: str, skipped_models: dict | None = None) -> list[dict]:
+    """One row per (model, brand): majority-vote mentions + per-repeat rates and spread.
+    Models that answered too few questions are left out and listed in skipped_models."""
+    skipped_models = {} if skipped_models is None else skipped_models
     rows = db.query(
         """SELECT a.model, a.question_id, a.repeat_idx, m.brand, m.mentioned
            FROM sov_answers a JOIN sov_mentions m ON m.answer_id = a.id
@@ -147,8 +167,16 @@ def aggregate(db: DB, run_id: int, run_date: str) -> list[dict]:
     data: dict = {}
     for r in rows:
         data.setdefault(r["model"], {}).setdefault(r["brand"], {}).setdefault(r["question_id"], {})[r["repeat_idx"]] = bool(r["mentioned"])
+    n_questions = len(selected_questions())
+    min_share = config.models().get("defaults", {}).get("min_answered_share", 0.8)
     results = []
     for model, by_brand in data.items():
+        answered = max(sum(1 for reps in by_q.values() if len(reps) >= 2) for by_q in by_brand.values())
+        if answered < min_share * n_questions:
+            # e.g. Groq hit its daily limit part-way: "3/8" wouldn't be comparable with full 25-question runs
+            log.warning("%s: only %d of %d questions answered, not counted this run", model, answered, n_questions)
+            skipped_models[model] = f"only {answered}/{n_questions} questions answered"
+            continue
         for brand, by_q in by_brand.items():
             included = {q: reps for q, reps in by_q.items() if len(reps) >= 2}
             mentioning = sum(1 for reps in included.values() if sum(reps.values()) >= 2)
@@ -179,7 +207,14 @@ def run(db: DB, run_id: int) -> dict:
     stats: dict = {"run_date": run_date}
     ask_all(db, run_id, run_date, stats)
     stats["answers_scored"] = detect_mentions(db, run_id)
-    results = aggregate(db, run_id, run_date)
+    skipped: dict = {}
+    results = aggregate(db, run_id, run_date, skipped)
+    for model in stats.get("models", []):
+        if model not in skipped and stats.get(model, {}).get("asked", 0) + stats.get(model, {}).get("cached", 0) == 0:
+            skipped[model] = "no answers"
+    if skipped:
+        stats["skipped_models"] = skipped
+        stats["notes"] = "; ".join(f"{m} skipped: {why}" for m, why in skipped.items())
     for r in results:
         if r["brand"] == "Pilgrim":
             log.info("Pilgrim SoV on %s: %d/%d questions (±%.0f pts across repeats)", r["model"],
