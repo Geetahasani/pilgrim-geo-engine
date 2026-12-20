@@ -11,3 +11,21 @@ run_date,model,brand,answers_mentioning,total_questions
 2026-12-19T16:37Z,exa-answer,The Derma Co,0,25
 2026-12-19T16:37Z,exa-answer,Plum,0,25
 2026-12-19T16:37Z,exa-answer,WOW Skin Science,2,25
+2026-12-20T19:34Z,exa-answer,Pilgrim,1,25
+2026-12-20T19:34Z,exa-answer,Minimalist,1,25
+2026-12-20T19:34Z,exa-answer,Mamaearth,3,25
+2026-12-20T19:34Z,exa-answer,The Derma Co,0,25
+2026-12-20T19:34Z,exa-answer,Plum,0,25
+2026-12-20T19:34Z,exa-answer,WOW Skin Science,1,25
+2026-12-20T19:34Z,gemini-3.5-flash-lite,Pilgrim,10,25
+2026-12-20T19:34Z,gemini-3.5-flash-lite,Minimalist,15,25
+2026-12-20T19:34Z,gemini-3.5-flash-lite,Mamaearth,12,25
+2026-12-20T19:34Z,gemini-3.5-flash-lite,The Derma Co,1,25
+2026-12-20T19:34Z,gemini-3.5-flash-lite,Plum,4,25
+2026-12-20T19:34Z,gemini-3.5-flash-lite,WOW Skin Science,2,25
+2026-12-20T19:34Z,groq-gpt-oss-120b,Pilgrim,0,25
+2026-12-20T19:34Z,groq-gpt-oss-120b,Minimalist,0,25
+2026-12-20T19:34Z,groq-gpt-oss-120b,Mamaearth,16,25
+2026-12-20T19:34Z,groq-gpt-oss-120b,The Derma Co,1,25
+2026-12-20T19:34Z,groq-gpt-oss-120b,Plum,0,25
+2026-12-20T19:34Z,groq-gpt-oss-120b,WOW Skin Science,13,25
