@@ -2,6 +2,8 @@
 
 A weekly, scheduled system that tracks what people ask about **hair fall and hair growth**, what content Pilgrim should create, and how often AI assistants mention Pilgrim compared with competitors.
 
+**Live dashboard:** https://web-wine-rho-86.vercel.app (no login needed)
+
 > Work in progress: the full README (architecture, setup, adding a model, live link, limitations) is written in Phase 8.
 
 ## Quick start (local)
